@@ -156,10 +156,10 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
     </section>
     <section id="hist">
       <h2 style="margin:0 0 4px;font-size:22px">Histórico do paciente</h2>
-      <p class="small" style="margin:0 0 12px">Cada sessão terminada fica salva neste aparelho. Os dois jogos compartilham o histórico quando estão hospedados no mesmo site. Use “Copiar backup” para guardar ou levar a outro aparelho.</p>
+      <p class="small" style="margin:0 0 12px">Cada sessão terminada fica salva neste aparelho. Os jogos compartilham o histórico quando estão hospedados no mesmo site. Use “Copiar backup” para guardar ou levar a outro aparelho.</p>
       <div class="hrow">
         <label>Paciente<select id="hPid"></select></label>
-        <label>Jogo<select id="hJogo"><option value="Alcance">EITA! Alcance</option><option value="Pinça">EITA! Pinça</option><option value="Amplitude">EITA! Amplitude</option><option value="Preensão">EITA! Preensão</option><option value="Bimanual">EITA! Bimanual</option></select></label>
+        <label>Jogo<select id="hJogo"><option value="Alcance">EITA! Alcance</option><option value="Pinça">EITA! Pinça</option><option value="Amplitude">EITA! Amplitude</option><option value="Preensão">EITA! Preensão</option><option value="Bimanual">EITA! Bimanual</option><option value="Espelho">EITA! Espelho</option></select></label>
         <label class="chk"><input type="checkbox" id="hDesk"> Incluir testes sem óculos</label>
       </div>
       <div class="hgrid" id="hCharts"></div>
@@ -575,7 +575,7 @@ function clearDropped(){}
 
 /* histórico de sessões (salvo neste aparelho) */
 const HK='eitaHistorico';
-const HM={'Bimanual':[['taxa','Tarefas completas','%',0,true],['tempo','Tempo médio',' s',1,false],['incl','Inclinação média da bandeja','°',0,false],['sync','Dessincronia entre as mãos',' ms',0,false]],'Preensão':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura da mão (média)',' cm',1,null]],'Amplitude':[['amp','Maior amplitude','°',0,true],['dentro','Tempo no trajeto','%',0,true],['desvio','Desvio médio',' cm',1,false],['tempo','Tempo por repetição',' s',1,false]],'Alcance':[['taxa','Acertos','%',0,true],['tempo','Tempo médio de acerto',' s',2,false],['alcance','Maior alcance',' cm',0,true],['reacao','Reação média',' s',2,false]],'Pinça':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura máxima média',' cm',1,null]]};
+const HM={'Espelho':[['reps','Repetições','',0,true],['ritmo','Repetições por minuto','',1,true],['atencao','Olhar na mão espelhada','%',0,true],['afetada','Movimento da mão afetada',' cm',0,null]],'Bimanual':[['taxa','Tarefas completas','%',0,true],['tempo','Tempo médio',' s',1,false],['incl','Inclinação média da bandeja','°',0,false],['sync','Dessincronia entre as mãos',' ms',0,false]],'Preensão':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura da mão (média)',' cm',1,null]],'Amplitude':[['amp','Maior amplitude','°',0,true],['dentro','Tempo no trajeto','%',0,true],['desvio','Desvio médio',' cm',1,false],['tempo','Tempo por repetição',' s',1,false]],'Alcance':[['taxa','Acertos','%',0,true],['tempo','Tempo médio de acerto',' s',2,false],['alcance','Maior alcance',' cm',0,true],['reacao','Reação média',' s',2,false]],'Pinça':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura máxima média',' cm',1,null]]};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dm=(iso,full)=>{const t=new Date(iso);return full?t.toLocaleDateString('pt-BR')+' '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):t.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
 function hLoad(){try{const a=JSON.parse(localStorage.getItem(HK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}

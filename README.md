@@ -13,6 +13,7 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Amplitude | `eita-amplitude.html` | Amplitude de movimento do ombro: seguir guias em arcos, círculos e diagonais |
 | EITA! Preensão | `eita-preensao.html` | Força e controle da mão: abrir e fechar a mão para pegar e soltar |
 | EITA! Bimanual | `eita-bimanual.html` | Coordenação entre as duas mãos: carregar a bandeja nivelada |
+| EITA! Espelho | `eita-espelho.html` | Terapia do espelho: a mão saudável se move e o paciente vê o reflexo dela no lugar da mão afetada (tocar luzes, abrir e fechar, pinça dedo a dedo) |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
