@@ -2,7 +2,7 @@
 
 Plataforma de jogos do **Lab.EITA – Laboratório de Estudos Inventivos em Tecnologias Assistivas** (Universidade Federal de Goiás).
 
-São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no **Meta Quest 3**, com rastreamento das mãos (WebXR).
+São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no **Meta Quest 3**, com rastreamento das mãos (WebXR), e alguns usam só a **câmera do computador ou do celular**, com rastreamento do corpo.
 
 ## Jogos
 
@@ -14,6 +14,8 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Preensão | `eita-preensao.html` | Força e controle da mão: abrir e fechar a mão para pegar e soltar |
 | EITA! Bimanual | `eita-bimanual.html` | Coordenação entre as duas mãos: carregar a bandeja nivelada |
 | EITA! Espelho | `eita-espelho.html` | Terapia do espelho: a mão saudável se move e o paciente vê o reflexo dela no lugar da mão afetada (tocar luzes, abrir e fechar, pinça dedo a dedo) |
+| EITA! Alcance na Câmera | `eita-alcance-camera.html` | Alcance do braço, sentado, com a câmera: colher frutas a partir do alcance medido no início; avisa quando o tronco compensa |
+| EITA! Levanta no Bairro | `eita-levanta.html` | Sentar e levantar com a câmera: treino e testes de 5 vezes e de 30 segundos; cada levantada enfeita a rua para a festa |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
@@ -25,13 +27,15 @@ A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o pacien
 - **No Meta Quest 3:** abra o endereço no navegador do Quest e toque em "Entrar em VR". As mãos aparecem translúcidas: azuis normalmente e laranja quando estão segurando algo. A opção "Ver a sala real (passthrough)" vem desligada, para o cenário do jogo aparecer.
 - **EITA! Calçada no VR:** segure os aros das rodas, fechando a mão ou apertando o botão lateral do controle, e empurre para a frente. Cada mão move a roda do seu lado. Para virar, empurre um aro mais que o outro. Ao fechar a mão, o primeiro movimento decide: para a frente empurra, para trás dá ré. Voltar a mão depois do empurrão nunca move a cadeira, nem com a mão fechada. Segurar os aros parados freia a cadeira. O joystick continua funcionando como alternativa. Quem joga só com as mãos usa botões de toque: AJUDA e CENTRALIZAR, nos braços da cadeira, e CONTINUAR ou PEDIR AJUDA quando aparece um cartão.
 
+- **Jogos com câmera:** abra no navegador (Chrome, Edge ou Safari), marque o aviso de privacidade e toque em "Ligar a câmera". Na primeira vez é preciso internet para baixar o rastreamento (MediaPipe Pose Landmarker); a imagem é analisada no próprio aparelho e não é gravada. "Testar sem câmera" usa um boneco controlado pelo mouse ou pela tecla Espaço.
+
 ## Dados
 
-As sessões ficam salvas só no navegador do aparelho (`localStorage`). Nada é enviado a servidores. Para juntar os dados de vários aparelhos, use **Copiar backup** e **Importar backup** na página inicial.
+As sessões ficam salvas só no navegador do aparelho (`localStorage`). Nenhum dado do paciente é enviado a servidores. Nos jogos com câmera, o componente MediaPipe, do Google, envia ao Google estatísticas de desempenho e de uso do próprio componente; a página pede ciência disso antes de ligar a câmera. Para juntar os dados de vários aparelhos, use **Copiar backup** e **Importar backup** na página inicial.
 
 ## Tecnologia
 
-São arquivos HTML autocontidos, feitos com [Three.js](https://threejs.org/) (carregado via CDN) e WebXR. Não há etapa de build.
+São arquivos HTML autocontidos, feitos com [Three.js](https://threejs.org/) (carregado via CDN) e WebXR. Os jogos com câmera usam Canvas 2D e o [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) 1.3.0, carregado via CDN. Não há etapa de build.
 
 ---
 Lab.EITA · Universidade Federal de Goiás
