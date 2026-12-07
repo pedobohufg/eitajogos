@@ -25,6 +25,8 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Caixa de Blocos | `eita-blocos-camera.html` | Versão virtual do teste de caixa e blocos com rastreamento das mãos: blocos por minuto em cada mão e diferença entre as mãos |
 | EITA! Equilíbrio em Pé | `eita-equilibrio-camera.html` | Teste de equilíbrio em quatro posturas (pés juntos, semi-tandem, tandem, um pé só) e treino com alvo para o tronco |
 | EITA! Marcha Estacionária | `eita-marcha-camera.html` | Teste de marcha estacionária de 2 minutos: passos com o joelho na altura-alvo, ritmo a cada 30 s e diferença entre as pernas |
+| EITA! Alcance Funcional | `eita-alcance-funcional.html` | Teste de alcance funcional em pé ou sentado, para a frente ou para o lado: alcance sem dar passo e inclinação do tronco |
+| EITA! Mão Firme | `eita-tremor-camera.html` | Medida do tremor das mãos (frequência e amplitude) e treino de segurar um copo d’água sem derramar |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
