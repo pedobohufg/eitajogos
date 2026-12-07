@@ -16,6 +16,11 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Espelho | `eita-espelho.html` | Terapia do espelho: a mão saudável se move e o paciente vê o reflexo dela no lugar da mão afetada (tocar luzes, abrir e fechar, pinça dedo a dedo) |
 | EITA! Alcance na Câmera | `eita-alcance-camera.html` | Alcance do braço, sentado, com a câmera: colher frutas a partir do alcance medido no início; avisa quando o tronco compensa |
 | EITA! Levanta no Bairro | `eita-levanta.html` | Sentar e levantar com a câmera: treino e testes de 5 vezes e de 30 segundos; cada levantada enfeita a rua para a festa |
+| EITA! Amplitude na Câmera | `eita-amplitude-camera.html` | Ombro e cotovelo com a câmera: treino até a marca e avaliação do ângulo máximo em 3 tentativas |
+| EITA! Pinça na Câmera | `eita-pinca-camera.html` | Pinça com rastreamento das mãos: pegar pontos de luz e teste de batidas de dedo de 10 s |
+| EITA! Preensão na Câmera | `eita-preensao-camera.html` | Abrir e fechar a mão: treino guiado e teste de 10 s |
+| EITA! Bimanual na Câmera | `eita-bimanual-camera.html` | Bandeja nivelada com as duas mãos e avaliação da simetria na elevação dos braços |
+| EITA! Espelho na Câmera | `eita-espelho-camera.html` | Terapia do espelho em realidade mista com mão virtual espelhada |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.

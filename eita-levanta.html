@@ -162,7 +162,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <p class="small" style="margin:0 0 12px">Cada sessão terminada fica salva neste aparelho. Os jogos compartilham o histórico quando estão hospedados no mesmo site. Use “Copiar backup” para guardar ou levar a outro aparelho.</p>
       <div class="hrow">
         <label>Paciente<select id="hPid"></select></label>
-        <label>Jogo<select id="hJogo"><option value="Alcance">EITA! Alcance</option><option value="Pinça">EITA! Pinça</option><option value="Amplitude">EITA! Amplitude</option><option value="Preensão">EITA! Preensão</option><option value="Bimanual">EITA! Bimanual</option><option value="Espelho">EITA! Espelho</option><option value="Alcance na Câmera">EITA! Alcance na Câmera</option><option value="Levanta no Bairro">EITA! Levanta no Bairro</option><option value="Alcance na Câmera">EITA! Alcance na Câmera</option><option value="Levanta no Bairro">EITA! Levanta no Bairro</option></select></label>
+        <label>Jogo<select id="hJogo"><option value="Alcance">EITA! Alcance</option><option value="Pinça">EITA! Pinça</option><option value="Amplitude">EITA! Amplitude</option><option value="Preensão">EITA! Preensão</option><option value="Bimanual">EITA! Bimanual</option><option value="Espelho">EITA! Espelho</option><option value="Alcance na Câmera">EITA! Alcance na Câmera</option><option value="Levanta no Bairro">EITA! Levanta no Bairro</option><option value="Pinça na Câmera">EITA! Pinça na Câmera</option><option value="Preensão na Câmera">EITA! Preensão na Câmera</option><option value="Amplitude na Câmera">EITA! Amplitude na Câmera</option><option value="Bimanual na Câmera">EITA! Bimanual na Câmera</option><option value="Espelho na Câmera">EITA! Espelho na Câmera</option><option value="Alcance na Câmera">EITA! Alcance na Câmera</option><option value="Levanta no Bairro">EITA! Levanta no Bairro</option></select></label>
         <label class="chk"><input type="checkbox" id="hDesk"> Incluir testes sem câmera</label>
       </div>
       <div class="hgrid" id="hCharts"></div>
@@ -229,17 +229,17 @@ class OneEuro{constructor(mc=1.4,b=.6,dc=1){this.mc=mc;this.b=b;this.dc=dc;this.
 const CAM={src:'none',video:null,stream:null,mp:null,vw:640,vh:480,P:null,raw:null,lastSeen:0,fps:0,_fc:0,_ft:0,_ts:0,vt:-1,flt:[],err:'',model:'lite'};
 for(let i=0;i<33;i++)CAM.flt.push([new OneEuro(),new OneEuro()]);
 
-async function camStart(model='lite'){
+async function camStart(model='lite',track='pose'){CAM.track=track;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Este navegador não dá acesso à câmera. Use o Chrome, o Edge ou o Safari atualizados, numa página https.');
   const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});
   const v=document.createElement('video');v.playsInline=true;v.muted=true;v.autoplay=true;v.srcObject=st;await v.play();
   CAM.stream=st;CAM.video=v;CAM.vw=v.videoWidth||640;CAM.vh=v.videoHeight||480;
-  const {FilesetResolver,PoseLandmarker}=await import(MP_URL+'/vision_bundle.mjs');
+  const {FilesetResolver,PoseLandmarker,HandLandmarker}=await import(MP_URL+'/vision_bundle.mjs');
   const fs=await FilesetResolver.forVisionTasks(MP_URL+'/wasm');
-  const mk=d=>PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODELS[model]||MODELS.lite,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+  const mk=track==='hand'?d=>HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:HAND_MODEL,delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5}):d=>PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MODELS[model]||MODELS.lite,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
   try{CAM.mp=await mk('GPU')}catch(e){CAM.mp=await mk('CPU')}
   CAM.model=model;CAM.src='cam';CAM.P=null;CAM.lastSeen=0}
-function demoStart(){CAM.src='demo';CAM.vw=640;CAM.vh=480;CAM.P=null}
+function demoStart(track='pose'){CAM.track=track;CAM.src='demo';CAM.Hs={};CAM.vw=640;CAM.vh=480;CAM.P=null}
 function camStop(){if(CAM.stream)CAM.stream.getTracks().forEach(t=>t.stop());CAM.stream=null;CAM.video=null;try{CAM.mp&&CAM.mp.close()}catch(e){}CAM.mp=null;CAM.src='none';CAM.P=null}
 
 function setPose(raw,now,mirror){const t=now/1000;
@@ -249,8 +249,8 @@ function setPose(raw,now,mirror){const t=now/1000;
 function camTick(now){
   if(CAM.src==='cam'&&CAM.mp&&CAM.video&&CAM.video.readyState>=2){const v=CAM.video;CAM.vw=v.videoWidth||CAM.vw;CAM.vh=v.videoHeight||CAM.vh;
     if(v.currentTime!==CAM.vt){CAM.vt=v.currentTime;const ts=Math.max(now,CAM._ts+1);CAM._ts=ts;let r=null;try{r=CAM.mp.detectForVideo(v,ts)}catch(e){CAM.err=e.message}
-      setPose(r&&r.landmarks&&r.landmarks[0],now,true);CAM._fc++}}
-  else if(CAM.src==='demo'){setPose(demoPose(now),now,false);CAM._fc++}
+      if(CAM.track==='hand')setHands(r,now,true);else setPose(r&&r.landmarks&&r.landmarks[0],now,true);CAM._fc++}}
+  else if(CAM.src==='demo'){if(CAM.track==='hand')setHands(demoHands(now),now,false);else setPose(demoPose(now),now,false);CAM._fc++}
   if(now-CAM._ft>1000){CAM.fps=CAM._fc*1000/(now-CAM._ft||1);CAM._fc=0;CAM._ft=now}}
 const vis=(i,th=.5)=>!!(CAM.P&&CAM.P[i]&&CAM.P[i].v>=th);
 const L=i=>CAM.P&&CAM.P[i];
@@ -266,7 +266,8 @@ function demoPose(now){const s=DEMO.stand=lerp(DEMO.stand,DEMO.standTarget,.12),
   set(0,cx,shY-.14);for(const i of[1,2,3,4,5,6,7,8,9,10])set(i,cx+(i%2?-.02:.02),shY-.15);
   const shE={x:cx-.085,y:shY+(lean>0?-.01:0)},shD={x:cx+.085,y:shY};set(11,shE.x,shE.y);set(12,shD.x,shD.y);
   const arm=.13,fore=.12;
-  if(DEMO.rest){const [e1,w1]=ik(shE,arm,fore,cx+.04,shY+.09,1),[e2,w2]=ik(shD,arm,fore,cx-.04,shY+.1,-1);set(13,e1.x,e1.y);set(15,w1.x,w1.y);set(19,w1.x+.01,w1.y);set(14,e2.x,e2.y);set(16,w2.x,w2.y);set(20,w2.x-.01,w2.y)}
+  if(DEMO.both){const d=Math.max(.1,Math.abs(DEMO.mx-cx)),ty=clamp(DEMO.my,.1,.8),tl=DEMO.tilt||0;const [e1,w1]=ik(shE,arm,fore,cx-d,ty+tl,1),[e2,w2]=ik(shD,arm,fore,cx+d,ty-tl,-1);set(13,e1.x,e1.y);set(15,w1.x,w1.y);set(19,w1.x,w1.y+.02);set(14,e2.x,e2.y);set(16,w2.x,w2.y);set(20,w2.x,w2.y+.02)}
+  else if(DEMO.rest){const [e1,w1]=ik(shE,arm,fore,cx+.04,shY+.09,1),[e2,w2]=ik(shD,arm,fore,cx-.04,shY+.1,-1);set(13,e1.x,e1.y);set(15,w1.x,w1.y);set(19,w1.x+.01,w1.y);set(14,e2.x,e2.y);set(16,w2.x,w2.y);set(20,w2.x-.01,w2.y)}
   else{const moveE=DEMO.side!=='D',[elE,wrE]=moveE&&DEMO.mx<.55?ik(shE,arm,fore,DEMO.mx,DEMO.my,1):ik(shE,arm,fore,shE.x-.02,shE.y+.24,1);
   const [elD,wrD]=!moveE||DEMO.mx>=.55?ik(shD,arm,fore,DEMO.mx,DEMO.my,-1):ik(shD,arm,fore,shD.x+.02,shD.y+.24,-1);
   set(13,elE.x,elE.y);set(15,wrE.x,wrE.y);set(19,wrE.x-.006,wrE.y+.03);set(17,wrE.x-.015,wrE.y+.025);set(21,wrE.x,wrE.y+.02);
@@ -329,6 +330,40 @@ function txt(x,t,X,Y,o={}){x.save();x.font=`${o.w||700} ${o.s||24}px ${o.f||'"At
   if(o.stroke){x.lineJoin='round';x.strokeStyle=o.stroke;x.lineWidth=o.sw||6;x.strokeText(t,X,Y)}x.fillStyle=o.c||'#fff';x.fillText(t,X,Y);x.restore()}
 function wrapT(x,t,maxW){const ws=String(t).split(' '),out=[];let l='';for(const w of ws){const k=l?l+' '+w:w;if(x.measureText(k).width>maxW&&l){out.push(l);l=w}else l=k}if(l)out.push(l);return out}
 function panel(x,X,Y,W,H,r=18,fill='rgba(30,21,51,.86)'){x.fillStyle=fill;x.beginPath();x.roundRect(X,Y,W,H,r);x.fill()}
+
+/* ===== mãos (MediaPipe Hand Landmarker, 21 pontos por mão) ===== */
+const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task';
+const HBONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+const HFLT={E:[],D:[]};for(const s of['E','D'])for(let i=0;i<21;i++)HFLT[s].push([new OneEuro(1.6,.8),new OneEuro(1.6,.8)]);
+CAM.Hs={};CAM.hSeen={E:0,D:0};
+/* r: resultado do MediaPipe ({landmarks,handedness}) ou do boneco de teste ({landmarks,sides}) */
+function setHands(r,now,mirror){const t=now/1000,seen={};
+  if(r&&r.landmarks)r.landmarks.forEach((lm,k)=>{let side=r.sides?r.sides[k]:null;
+    if(!side){const c=(r.handedness||r.handednesses||[])[k];const lab=c&&c[0]&&c[0].categoryName;side=lab==='Left'?'E':'D'}
+    if(seen[side])side=side==='E'?'D':'E';seen[side]=1;
+    CAM.Hs[side]=lm.map((p,i)=>{const x=mirror?1-p.x:p.x;return{x:HFLT[side][i][0].f(x,t),y:HFLT[side][i][1].f(p.y,t),z:p.z||0,v:1}});CAM.hSeen[side]=now});
+  for(const s of['E','D'])if(!seen[s]&&now-CAM.hSeen[s]>300)delete CAM.Hs[s];
+  CAM.P=Object.keys(CAM.Hs).length?CAM.Hs:null}
+const hp=(s,i)=>CAM.Hs[s]&&{x:CAM.Hs[s][i].x*CAM.vw,y:CAM.Hs[s][i].y*CAM.vh};
+function hSize(s){const a=hp(s,0),b=hp(s,9);return a&&b?dist(a,b):1}
+function pinchD(s){return dist(hp(s,4),hp(s,8))/hSize(s)}
+function openness(s){const w=hp(s,0);return[8,12,16,20].reduce((a,i)=>a+dist(hp(s,i),w),0)/4/hSize(s)}
+/* boneco de teste das mãos: o mouse leva a mão; botão pressionado (ou Espaço) fecha a mão ou faz a pinça */
+const DEMOH={mx:.62,my:.55,act:0,actT:0,kind:'pinca',two:false,side:'D',auto:0};
+const HT={0:[0,0],1:[-.18,-.12],2:[-.3,-.25],3:[-.38,-.38],4:[-.44,-.5],5:[-.12,-.5],6:[-.13,-.7],7:[-.13,-.82],8:[-.13,-.93],9:[0,-.52],10:[0,-.75],11:[0,-.88],12:[0,-1],13:[.11,-.5],14:[.12,-.7],15:[.12,-.82],16:[.12,-.92],17:[.2,-.44],18:[.23,-.6],19:[.25,-.7],20:[.26,-.79]};
+const HFIST={4:[-.1,-.42],3:[-.24,-.38],6:[-.13,-.6],7:[-.11,-.48],8:[-.1,-.4],10:[0,-.62],11:[0,-.5],12:[0,-.42],14:[.12,-.6],15:[.11,-.48],16:[.1,-.42],18:[.22,-.54],19:[.2,-.45],20:[.18,-.4]};
+const HPINCH={4:[-.25,-.72],3:[-.36,-.52],8:[-.22,-.74],7:[-.18,-.8],6:[-.15,-.68]};
+function demoHand(cx,cy,mir,act,kind){const Lh=.2,out=[];for(let i=0;i<21;i++){let[a,b]=HT[i];const tgt=kind==='pinca'?HPINCH[i]:HFIST[i];if(tgt){a=lerp(a,tgt[0],act);b=lerp(b,tgt[1],act)}
+  out.push({x:cx+(mir?-a:a)*Lh*CAM.vh/CAM.vw,y:cy+b*Lh,visibility:1})}return out}
+function demoHands(now){DEMOH.actT=lerp(DEMOH.actT,DEMOH.act,.35);if(DEMOH.auto){DEMOH.actT=(Math.sin(now/1000*Math.PI*2*DEMOH.auto)+1)/2}
+  const s=DEMOH.side,lm=[],sides=[];const cy=DEMOH.my+.18;
+  lm.push(demoHand(DEMOH.mx,cy,s==='E',DEMOH.actT,DEMOH.kind));sides.push(s);
+  if(DEMOH.two){lm.push(demoHand(1-DEMOH.mx,cy,s!=='E',DEMOH.mirrorAct?DEMOH.actT:0,DEMOH.kind));sides.push(s==='E'?'D':'E')}
+  return{landmarks:lm,sides}}
+function drawHandHud(x,cv,s,o={}){const H=CAM.Hs[s];if(!H)return;const U=o.U||8,col=o.col||HUDC.cy;x.save();x.lineCap='round';
+  for(const pass of[0,1])for(const[a,b]of HBONES){const A=toScr(H[a],cv),B=toScr(H[b],cv);x.strokeStyle=pass?col:'rgba(3,16,29,.7)';x.lineWidth=pass?U*.45:U*1;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke()}
+  for(let i=0;i<21;i++){const A=toScr(H[i],cv),tip=[4,8,12,16,20].includes(i);x.fillStyle='rgba(3,16,29,.85)';x.beginPath();x.arc(A.x,A.y,U*(tip?.85:.6),0,7);x.fill();x.strokeStyle=(o.hi||[]).includes(i)?HUDC.am:col;x.lineWidth=U*.28;x.beginPath();x.arc(A.x,A.y,U*(tip?.6:.4),0,7);x.stroke()}
+  x.restore()}
 
 /* ===== estilo cartoon: contorno grosso, cores chapadas com brilho, cenários animados ===== */
 const INK='#2B1B4A',CREAM='#FFF6E5';
@@ -740,7 +775,7 @@ function hudLevanta(x,W,H,U,T0,cv,now){const lvl=G.cfg.hud,play=G.phase==='play'
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */
 const HK='eitaHistorico';
-const HM={'Alcance na Câmera':[['taxa','Frutas colhidas','%',0,true],['alcance','Maior alcance','% do braço',0,true],['elev','Maior elevação do braço (2D)','°',0,true],['comp','Tempo com compensação','%',0,false]],'Levanta no Bairro':[['t5','Teste 5 vezes',' s',1,false],['r30','Levantadas em 30 s','',0,true],['subida','Tempo médio para levantar',' s',2,false],['cans','Cansaço ao final (0 a 10)','',0,false]],'Espelho':[['reps','Repetições','',0,true],['ritmo','Repetições por minuto','',1,true],['atencao','Olhar na mão espelhada','%',0,true],['afetada','Movimento da mão afetada',' cm',0,null]],'Bimanual':[['taxa','Tarefas completas','%',0,true],['tempo','Tempo médio',' s',1,false],['incl','Inclinação média da bandeja','°',0,false],['sync','Dessincronia entre as mãos',' ms',0,false]],'Preensão':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura da mão (média)',' cm',1,null]],'Amplitude':[['amp','Maior amplitude','°',0,true],['dentro','Tempo no trajeto','%',0,true],['desvio','Desvio médio',' cm',1,false],['tempo','Tempo por repetição',' s',1,false]],'Alcance':[['taxa','Acertos','%',0,true],['tempo','Tempo médio de acerto',' s',2,false],['alcance','Maior alcance',' cm',0,true],['reacao','Reação média',' s',2,false]],'Pinça':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura máxima média',' cm',1,null]]};
+const HM={'Pinça na Câmera':[['taxa','Pinças certas','%',0,true],['tempo','Tempo por pinça',' s',1,false],['freq','Batidas por segundo','',1,true],['amp','Amplitude das batidas','%',0,true],['dec','Queda da amplitude','%',0,false]],'Preensão na Câmera':[['n','Ciclos de abrir e fechar','',0,true],['tempo','Tempo do ciclo',' s',1,false],['freq','Aberturas por segundo','',1,true],['amp','Amplitude das aberturas','%',0,true]],'Espelho na Câmera':[['n','Movimentos espelhados','',0,true],['tempo','Tempo por movimento',' s',1,false],['aff','Movimento da mão afetada','',0,true]],'Amplitude na Câmera':[['best','Maior ângulo','°',0,true],['mean','Média das tentativas','°',0,true],['reps','Repetições','',0,true]],'Bimanual na Câmera':[['nivel','Bandeja nivelada','%',0,true],['incl','Inclinação média','°',1,false],['si','Assimetria na elevação','%',0,false],['lag','Atraso entre os lados',' ms',0,false]],'Alcance na Câmera':[['taxa','Frutas colhidas','%',0,true],['alcance','Maior alcance','% do braço',0,true],['elev','Maior elevação do braço (2D)','°',0,true],['comp','Tempo com compensação','%',0,false]],'Levanta no Bairro':[['t5','Teste 5 vezes',' s',1,false],['r30','Levantadas em 30 s','',0,true],['subida','Tempo médio para levantar',' s',2,false],['cans','Cansaço ao final (0 a 10)','',0,false]],'Espelho':[['reps','Repetições','',0,true],['ritmo','Repetições por minuto','',1,true],['atencao','Olhar na mão espelhada','%',0,true],['afetada','Movimento da mão afetada',' cm',0,null]],'Bimanual':[['taxa','Tarefas completas','%',0,true],['tempo','Tempo médio',' s',1,false],['incl','Inclinação média da bandeja','°',0,false],['sync','Dessincronia entre as mãos',' ms',0,false]],'Preensão':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura da mão (média)',' cm',1,null]],'Amplitude':[['amp','Maior amplitude','°',0,true],['dentro','Tempo no trajeto','%',0,true],['desvio','Desvio médio',' cm',1,false],['tempo','Tempo por repetição',' s',1,false]],'Alcance':[['taxa','Acertos','%',0,true],['tempo','Tempo médio de acerto',' s',2,false],['alcance','Maior alcance',' cm',0,true],['reacao','Reação média',' s',2,false]],'Pinça':[['taxa','Objetos guardados','%',0,true],['pegar','Tempo até pegar',' s',2,false],['transp','Tempo de transporte',' s',2,false],['ap','Abertura máxima média',' cm',1,null]]};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const dm=(iso,full)=>{const t=new Date(iso);return full?t.toLocaleDateString('pt-BR')+' '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):t.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
 function hLoad(){try{const a=JSON.parse(localStorage.getItem(HK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
@@ -805,17 +840,17 @@ function errMsg(e){const n=e&&e.name||'',m=e&&e.message||String(e);
   return 'Não foi possível ligar a câmera: '+m}
 $('bCam').onclick=async()=>{if(GAME.guard){const g=GAME.guard();if(g){note(g);return}}if(!$('okPriv').checked){note('Antes de ligar a câmera, leia e marque o aviso de privacidade nos ajustes.');$('okPriv').focus();return}
   audioInit();$('bCam').disabled=$('bDemo').disabled=true;note('Ligando a câmera e carregando o rastreamento do corpo… (na primeira vez pode levar alguns segundos)');
-  try{await camStart($('modelo')?$('modelo').value:'lite');note('Câmera ligada. Nada do vídeo sai deste aparelho.');go()}
+  try{await camStart($('modelo')?$('modelo').value:'lite',GAME.track||'pose');note('Câmera ligada. Nada do vídeo sai deste aparelho.');go()}
   catch(e){camStop();note(errMsg(e))}finally{$('bCam').disabled=$('bDemo').disabled=false}};
-$('bDemo').onclick=()=>{audioInit();demoStart();note(GAME.demoNote);go()};
+$('bDemo').onclick=()=>{audioInit();demoStart(GAME.track||'pose');note(GAME.demoNote);go()};
 function go(){saveCfg();const cfg=GAME.readCfg();AUD.on=cfg.som;AUD.voz=cfg.voz;RUN={cfg,src:CAM.src};$('rep').hidden=true;GAME.begin(cfg);ui(true);cvs.focus({preventScroll:true})}
 $('bStop').onclick=()=>finish(true);
 function finish(manual){if(!RUN)return;const rec=GAME.stop(manual);camStop();RUN=null;ui(false);try{speechSynthesis.cancel()}catch(e){}
   if(rec){rec.pid=$('pid').value.trim();rec.data=new Date().toISOString();rec.jogo=GAME.jogo;GAME.report(rec);$('rep').hidden=false;histSave(rec);note(rec.local==='demo'?'Teste sem câmera terminado. O relatório fica marcado como teste.':'Sessão terminada. O relatório está abaixo.')}
   else note('Sessão interrompida antes de começar o exercício.')}
 /* teste sem câmera: o mouse ou o dedo move o braço do boneco */
-function ptr(e){if(CAM.src!=='demo')return;const r=cvs.getBoundingClientRect(),d=cvs.width/r.width,cv=cover(cvs.width,cvs.height);DEMO.mx=((e.clientX-r.left)*d-cv.ox)/cv.w;DEMO.my=((e.clientY-r.top)*d-cv.oy)/cv.h}
-cvs.addEventListener('pointermove',ptr);cvs.addEventListener('pointerdown',e=>{ptr(e);GAME.pointer&&GAME.pointer(e)});
+function ptr(e){if(CAM.src!=='demo')return;const r=cvs.getBoundingClientRect(),d=cvs.width/r.width,cv=cover(cvs.width,cvs.height);DEMO.mx=DEMOH.mx=((e.clientX-r.left)*d-cv.ox)/cv.w;DEMO.my=DEMOH.my=((e.clientY-r.top)*d-cv.oy)/cv.h}
+cvs.addEventListener('pointermove',ptr);cvs.addEventListener('pointerdown',e=>{ptr(e);DEMOH.act=1;GAME.pointer&&GAME.pointer(e)});addEventListener('pointerup',()=>{DEMOH.act=0});
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;if(CAM.src==='demo'&&GAME.key_&&GAME.key_(e,true))e.preventDefault()});
 addEventListener('keyup',e=>{if(CAM.src==='demo'&&GAME.key_)GAME.key_(e,false)});
 /* laço */
