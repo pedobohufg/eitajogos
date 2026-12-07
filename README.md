@@ -21,6 +21,8 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Preensão na Câmera | `eita-preensao-camera.html` | Abrir e fechar a mão: treino guiado e teste de 10 s |
 | EITA! Bimanual na Câmera | `eita-bimanual-camera.html` | Bandeja nivelada com as duas mãos e avaliação da simetria na elevação dos braços |
 | EITA! Espelho na Câmera | `eita-espelho-camera.html` | Terapia do espelho em realidade mista com mão virtual espelhada |
+| EITA! Levanta e Anda | `eita-levanta-anda.html` | Levanta e anda (TUG) e velocidade de marcha de 4 m cronometrados pela câmera, com as fases de cada tentativa |
+| EITA! Caixa de Blocos | `eita-blocos-camera.html` | Versão virtual do teste de caixa e blocos com rastreamento das mãos: blocos por minuto em cada mão e diferença entre as mãos |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
