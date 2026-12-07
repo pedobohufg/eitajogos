@@ -28,6 +28,7 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Alcance Funcional | `eita-alcance-funcional.html` | Teste de alcance funcional em pé ou sentado, para a frente ou para o lado: alcance sem dar passo e inclinação do tronco |
 | EITA! Mão Firme | `eita-tremor-camera.html` | Medida do tremor das mãos (frequência e amplitude) e treino de segurar um copo d’água sem derramar |
 | EITA! Marcha de Lado | `eita-marcha-lado.html` | Análise da marcha com a câmera de lado: curvas de quadril, joelho e tornozelo por ciclo, cadência, apoio e achados para revisar (joelho rígido, pé caído) |
+| EITA! Fugl-Meyer de Ombro | `eita-fugl-meyer-ombro.html` | Seis tarefas guiadas de ombro e cotovelo; a câmera sugere a pontuação dos itens do Fugl-Meyer que consegue ver e o terapeuta confirma |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
