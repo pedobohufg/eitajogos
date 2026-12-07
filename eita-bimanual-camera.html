@@ -325,9 +325,16 @@ function setHands(r,now,mirror){const t=now/1000,seen={};
   for(const s of['E','D'])if(!seen[s]&&now-CAM.hSeen[s]>300)delete CAM.Hs[s];
   CAM.P=Object.keys(CAM.Hs).length?CAM.Hs:null}
 const hp=(s,i)=>CAM.Hs[s]&&{x:CAM.Hs[s][i].x*CAM.vw,y:CAM.Hs[s][i].y*CAM.vh};
-function hSize(s){const a=hp(s,0),b=hp(s,9);return a&&b?dist(a,b):1}
-function pinchD(s){return dist(hp(s,4),hp(s,8))/hSize(s)}
-function openness(s){const w=hp(s,0);return[8,12,16,20].reduce((a,i)=>a+dist(hp(s,i),w),0)/4/hSize(s)}
+/* medidas em 3D (x, y e a profundidade z do MediaPipe), para não mudarem quando a mão gira ou balança */
+const hp3=(s,i)=>{const p=CAM.Hs[s][i];return{x:p.x*CAM.vw,y:p.y*CAM.vh,z:(p.z||0)*CAM.vw}};
+const d3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+function hSize(s){return CAM.Hs[s]?d3(hp3(s,0),hp3(s,9))||1:1}
+function pinchD(s){return d3(hp3(s,4),hp3(s,8))/hSize(s)}
+/* abertura = quanto os dedos estão esticados: ângulo médio na articulação do meio (180° = reto) */
+function openness(s){let t=0;for(const[a,b,c]of[[5,6,8],[9,10,12],[13,14,16],[17,18,20]]){const A=hp3(s,a),B=hp3(s,b),C=hp3(s,c),u={x:A.x-B.x,y:A.y-B.y,z:A.z-B.z},v={x:C.x-B.x,y:C.y-B.y,z:C.z-B.z};
+  t+=Math.acos(clamp((u.x*v.x+u.y*v.y+u.z*v.z)/((Math.hypot(u.x,u.y,u.z)*Math.hypot(v.x,v.y,v.z))||1),-1,1))}return t/4/(Math.PI/2)}
+/* velocidade do punho em tamanhos de mão por segundo: mão balançando não conta movimento */
+const WV={};function wristSpeed(s,now){if(!CAM.Hs[s])return 0;const w=hp3(s,0),o=WV[s];WV[s]={x:w.x,y:w.y,t:now,v:o?lerp(o.v||0,Math.hypot(w.x-o.x,w.y-o.y)/hSize(s)/Math.max(.008,(now-o.t)/1000),.3):0};return WV[s].v}
 /* boneco de teste das mãos: o mouse leva a mão; botão pressionado (ou Espaço) fecha a mão ou faz a pinça */
 const DEMOH={mx:.62,my:.55,act:0,actT:0,kind:'pinca',two:false,side:'D',auto:0};
 const HT={0:[0,0],1:[-.18,-.12],2:[-.3,-.25],3:[-.38,-.38],4:[-.44,-.5],5:[-.12,-.5],6:[-.13,-.7],7:[-.13,-.82],8:[-.13,-.93],9:[0,-.52],10:[0,-.75],11:[0,-.88],12:[0,-1],13:[.11,-.5],14:[.12,-.7],15:[.12,-.82],16:[.12,-.92],17:[.2,-.44],18:[.23,-.6],19:[.25,-.7],20:[.26,-.79]};
@@ -621,15 +628,15 @@ const GAME={jogo:'Bimanual na Câmera',key:'eitaBimanualCam',track:'pose',
   demoNote:'Teste sem câmera: mova o mouse para levar a bandeja. A tecla C inclina a bandeja.',
   outs(){const av=$('modo').value==='avaliacao';$('durBox').hidden=av;$('tolBox').hidden=av},
   readCfg(){return{modo:$('modo').value,dur:+$('dur').value,tol:+$('tol').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
-  begin(cfg){Object.assign(G,{cfg,phase:'setup',okT:0,t:0,hist:[],rows:[],reps:[],playT:0,levelT:0,tiltSum:0,tiltN:0,asym:0,tgt:null,ball:0,bv:0,rep:null,S:0});DEMO.side='A';DEMO.rest=false;DEMO.both=true;STYLE='hud';
+  begin(cfg){Object.assign(G,{cfg,phase:'setup',okT:0,t:0,hist:[],rows:[],reps:[],playT:0,levelT:0,tiltSum:0,tiltN:0,asym:0,tgt:null,ball:0,bv:0,bp:0,drop:0,drops:0,rep:null,S:0});DEMO.side='A';DEMO.rest=false;DEMO.both=true;STYLE='hud';
     say(cfg.modo==='avaliacao'?'Elevação dos dois braços. Fique de frente para a câmera.':'Segure a bandeja com as duas mãos e leve até as marcas, sem deixar a bola cair.')},
   key_(e,down){if(e.key==='c'||e.key==='C'){DEMO.tilt=down?.06:0;return true}return false},
   stop(){const av=G.cfg.modo==='avaliacao',ok=av?G.reps.length:G.rows.length||G.tiltN;G.phase='idle';DEMO.both=false;if(!ok)return null;
     if(av){const R=G.reps,si=R.reduce((a,r)=>a+r.si,0)/R.length,lag=R.reduce((a,r)=>a+Math.abs(r.lag),0)/R.length;return{local:RUN.src==='cam'?'cam':'demo',cfg:G.cfg,reps:R,rows:[],res:`Elevação: assimetria ${fmt(si,0)}%, atraso ${fmt(lag*1000,0)} ms`,m:{n:R.length,si,lag:lag*1000,ee:Math.max(...R.map(r=>r.E)),ed:Math.max(...R.map(r=>r.D))}}}
     const R=G.rows;return{local:RUN.src==='cam'?'cam':'demo',cfg:G.cfg,rows:R,reps:[],res:`${R.length} marcas · bandeja nivelada ${fmt(G.levelT/Math.max(.1,G.playT)*100,0)}% do tempo`,
-      m:{n:R.length,nivel:G.levelT/Math.max(.1,G.playT)*100,incl:G.tiltN?G.tiltSum/G.tiltN:null,tempo:R.length?R.reduce((a,r)=>a+r.t,0)/R.length:null}}},
+      m:{n:R.length,quedas:G.drops||0,nivel:G.levelT/Math.max(.1,G.playT)*100,incl:G.tiltN?G.tiltSum/G.tiltN:null,tempo:R.length?R.reduce((a,r)=>a+r.t,0)/R.length:null}}},
   report(rec){const m=rec.m,av=rec.cfg.modo==='avaliacao';
-    $('kpis').innerHTML=(av?[['Repetições',String(m.n)],['Maior elevação esquerda',fmt(m.ee,0)+'°'],['Maior elevação direita',fmt(m.ed,0)+'°'],['Assimetria média',fmt(m.si,0)+'%'],['Atraso entre os lados',fmt(m.lag,0)+' ms']]:[['Marcas alcançadas',String(m.n)],['Bandeja nivelada',fmt(m.nivel,0)+'% do tempo'],['Inclinação média',fmt(m.incl,1)+'°'],['Tempo médio por marca',fmt(m.tempo,1)+' s']]).map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
+    $('kpis').innerHTML=(av?[['Repetições',String(m.n)],['Maior elevação esquerda',fmt(m.ee,0)+'°'],['Maior elevação direita',fmt(m.ed,0)+'°'],['Assimetria média',fmt(m.si,0)+'%'],['Atraso entre os lados',fmt(m.lag,0)+' ms']]:[['Marcas alcançadas',String(m.n)],['Quedas da bola',String(m.quedas||0)],['Bandeja nivelada',fmt(m.nivel,0)+'% do tempo'],['Inclinação média',fmt(m.incl,1)+'°'],['Tempo médio por marca',fmt(m.tempo,1)+' s']]).map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
     $('repMeta').textContent=`${new Date(rec.data).toLocaleString('pt-BR')} · ${rec.pid||'sem código'} · ${rec.local==='cam'?'câmera':'teste sem câmera'}. ${av?'Assimetria = diferença entre os lados dividida pelo maior; atraso = diferença de tempo para os dois braços passarem de 30°. Ângulos estimados pela imagem (2D).':'Bandeja nivelada = inclinação menor que a tolerância escolhida.'}`;
     if(av){$('charts').innerHTML=fig('Elevação de cada lado por repetição',barsChart(rec.reps.flatMap((r,i)=>[{segs:[{v:r.E,c:CH.s1}],tip:`${i+1}ª esquerda: ${fmt(r.E,0)}°`},{segs:[{v:r.D,c:CH.s2}],tip:`${i+1}ª direita: ${fmt(r.D,0)}°`}]),190,'graus',{xl:'repetição (esquerda, direita)'})+legend([[CH.s1,'braço esquerdo'],[CH.s2,'braço direito']]),'');
       $('tab').tHead.innerHTML='<tr><th>#</th><th>Esquerdo (°)</th><th>Direito (°)</th><th>Assimetria (%)</th><th>Atraso (ms)</th></tr>';$('tab').tBodies[0].innerHTML=rec.reps.map((r,i)=>`<tr><td>${i+1}</td><td>${fmt(r.E,0)}</td><td>${fmt(r.D,0)}</td><td>${fmt(r.si,0)}</td><td>${fmt(r.lag*1000,0)}</td></tr>`).join('')}
@@ -655,22 +662,32 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
   const a=hand('E'),b=hand('D'),A=toScr({x:a.x/CAM.vw,y:a.y/CAM.vh},cv),B=toScr({x:b.x/CAM.vw,y:b.y/CAM.vh},cv),tilt=Math.atan2(A.y-B.y,B.x-A.x)*180/Math.PI,tl=-tilt;
   G.playT+=dt;G.tiltSum+=Math.abs(tilt);G.tiltN++;const lev=Math.abs(tilt)<=G.cfg.tol;if(lev)G.levelT+=dt;if(now-(G.lastH||0)>50){G.lastH=now;G.hist.push({t:now/1000,v:tilt});if(G.hist.length>400)G.hist.shift()}
   /* bandeja e bola */
-  G.bv+=Math.sin(tilt*Math.PI/180)*dt*3;G.bv*=.96;G.ball=clamp(G.ball+G.bv*dt*3,-1,1);if(Math.abs(G.ball)>=1){G.bv*=-.4}
-  const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,len=dist(A,B),ang=Math.atan2(B.y-A.y,B.x-A.x);x.save();x.translate(mx,my);x.rotate(ang);
+  const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,len=dist(A,B),ang=Math.atan2(B.y-A.y,B.x-A.x);
+  /* física da bola rolando: aceleração ao longo da bandeja = 5/7·g·sen(inclinação), na direção do lado mais baixo.
+     Escala: largura dos ombros ≈ 0,40 m. A bola cai se bater na borda rápido demais. */
+  const pxm=Math.max(1,G.S*cv.sc/.4),gpx=9.8*pxm,half=len/2-U*2.6;
+  if(G.drop>0){G.drop-=dt;if(G.drop<=0){G.bp=0;G.bv=0}}else{G.bv+=5/7*gpx*Math.sin(ang)*dt;G.bv*=Math.pow(.6,dt);G.bp=(G.bp||0)+G.bv*dt;
+    if(Math.abs(G.bp)>half){if(Math.abs(G.bv)>pxm*.55){G.drops=(G.drops||0)+1;G.drop=1.2;G.dropX=mx+Math.cos(ang)*G.bp;G.dropY=my+Math.sin(ang)*G.bp;G.dropV=G.bv;sndMiss();say('A bola caiu!','drop',3000);if(G.tgt)G.tgt.hold=0}
+      else{G.bp=Math.sign(G.bp)*half;G.bv*=-.35;if(Math.abs(G.bv)>pxm*.1)sndTick()}}}
+  G.ball=half>0?(G.bp||0)/half:0;x.save();x.translate(mx,my);x.rotate(ang);
   x.fillStyle='rgba(70,227,255,.18)';x.strokeStyle=lev?HUDC.ok:HUDC.bad;x.lineWidth=U*.5;x.beginPath();x.roundRect(-len/2,-U*1.2,len,U*2.4,U*1.2);x.fill();x.stroke();
-  const bx=G.ball*len*.42;x.fillStyle=HUDC.am;x.beginPath();x.arc(bx,-U*3.4,U*2.2,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=U*.3;x.stroke();x.restore();
+  /* bordas da bandeja */x.fillStyle=lev?HUDC.ok:HUDC.bad;x.fillRect(-len/2,-U*3.6,U*.8,U*2.6);x.fillRect(len/2-U*.8,-U*3.6,U*.8,U*2.6);
+  if(!(G.drop>0)){const bx=G.bp||0,r=U*2.2,rot=bx/r;x.fillStyle=HUDC.am;x.beginPath();x.arc(bx,-U*1.2-r,r,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=U*.3;x.stroke();
+    x.strokeStyle='rgba(3,16,29,.6)';x.lineWidth=U*.35;x.beginPath();x.moveTo(bx,-U*1.2-r);x.lineTo(bx+Math.cos(rot)*r*.85,-U*1.2-r+Math.sin(rot)*r*.85);x.stroke()}
+  x.restore();
+  if(G.drop>0){const t=1.2-G.drop;const X=G.dropX+G.dropV*.4*t,Y=G.dropY+.5*gpx*t*t;x.fillStyle=HUDC.am;x.globalAlpha=Math.max(0,G.drop/1.2);x.beginPath();x.arc(X,Y,U*2.2,0,7);x.fill();x.globalAlpha=1;hText(x,'A bola caiu',mx,my-U*9,{a:'center',s:Math.round(U*3),w:800,c:HUDC.bad})}
   hText(x,(tilt>=0?'+':'')+fmt(tilt,0)+'°',mx,my+U*5,{a:'center',s:Math.round(U*2.6),w:800,c:lev?HUDC.ok:HUDC.bad});
   /* faixa-alvo de altura */
   const shm=toScr(mid(L(11),L(12)),cv),S=G.S*cv.sc,ty=shm.y+G.tgt.off*S,band=S*.28,inB=Math.abs(my-ty)<band;
   x.save();x.fillStyle=inB?'rgba(77,255,166,.14)':'rgba(255,194,77,.12)';x.fillRect(cv.ox,ty-band,cv.w,band*2);x.strokeStyle=inB?HUDC.ok:HUDC.am;x.setLineDash([U*1.5,U]);x.lineWidth=U*.3;x.beginPath();x.moveTo(cv.ox,ty-band);x.lineTo(cv.ox+cv.w,ty-band);x.moveTo(cv.ox,ty+band);x.lineTo(cv.ox+cv.w,ty+band);x.stroke();x.restore();
   hText(x,'ALTURA: '+G.tgt.alt.toUpperCase(),cv.ox+U*3,ty-band-U,{s:Math.round(U*2.2),c:inB?HUDC.ok:HUDC.am});
-  G.tgt.tilts.push(Math.abs(tilt));if(inB&&lev)G.tgt.hold+=dt;else G.tgt.hold=Math.max(0,G.tgt.hold-dt*2);
+  G.tgt.tilts.push(Math.abs(tilt));if(inB&&lev&&!(G.drop>0)&&Math.abs(G.ball)<.6)G.tgt.hold+=dt;else G.tgt.hold=Math.max(0,G.tgt.hold-dt*2);
   if(G.tgt.hold>0){x.strokeStyle=HUDC.ok;x.lineWidth=U*.9;x.beginPath();x.arc(mx,my,U*6,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,G.tgt.hold/1.2));x.stroke()}
   if(G.tgt.hold>=1.2){const tt=G.tgt.tilts;G.rows.push({alt:G.tgt.alt,t:(now-G.tgt.t0)/1000,incl:tt.reduce((p,q)=>p+q,0)/tt.length});sndHit();burst(mx,my,HUDC.ok,20);popUp('+1',mx,my-U*8,'#FFD23F');newTgt(now)}
   if(G.playT>=G.cfg.dur){G.phase='end';say(`Muito bem! ${G.rows.length} marcas.`);setTimeout(()=>finish(false),900)}
   const aid=G.cfg.hud!=='esmaecer'||Math.floor(G.playT/30)%2===0;hPanel(x,W/2-U*14,T0,U*28,U*11,'',U);hBig(x,String(G.rows.length),W/2-U*4,T0+U*6,U*7,HUDC.cy);hText(x,'MARCAS',W/2+U*6,T0+U*6.6,{a:'center',s:Math.round(U*2),c:'#8FB8C8',glow:false});
   if(aid&&G.cfg.hud!=='simples'){const pw=Math.min(W*.24,U*36);hPanel(x,U*2,T0+U*13,pw,U*22,'Inclinação da bandeja',U);hSpark(x,U*3.5,T0+U*19,pw-U*3,U*12.5,G.hist,-30,30,{span:12,c:HUDC.am,lines:[{v:G.cfg.tol,c:HUDC.ok,l:'+'+G.cfg.tol+'°'},{v:-G.cfg.tol,c:HUDC.ok,l:'-'+G.cfg.tol+'°'},{v:0,c:'rgba(143,184,200,.5)'}]});
-    const rx=W-pw-U*2;hPanel(x,rx,T0+U*13,pw,U*22,'Sessão',U);[['Nivelada',fmt(G.levelT/Math.max(.1,G.playT)*100,0)+'% do tempo'],['Inclinação média',fmt(G.tiltSum/Math.max(1,G.tiltN),1)+'°'],['Quadros por segundo',String(Math.round(CAM.fps))]].forEach(([k,v],i)=>hStat(x,rx+U*2,T0+U*19.5+i*U*6.3,k,v,U,null,pw-U*4))}
+    const rx=W-pw-U*2;hPanel(x,rx,T0+U*13,pw,U*28,'Sessão',U);[['Quedas da bola',String(G.drops||0)],['Nivelada',fmt(G.levelT/Math.max(.1,G.playT)*100,0)+'% do tempo'],['Inclinação média',fmt(G.tiltSum/Math.max(1,G.tiltN),1)+'°'],['Quadros por segundo',String(Math.round(CAM.fps))]].forEach(([k,v],i)=>hStat(x,rx+U*2,T0+U*19.5+i*U*6.3,k,v,U,null,pw-U*4))}
   $('cEstado').textContent=lev?'Nivelada':'Inclinada';chips();drawFX(x,dt);drawPops(x,dt,U)}
 function avaliacao(x,W,H,U,T0,cv,now,dt){const e={E:elev('E'),D:elev('D')};
   for(const s of['E','D']){const sh=toScr(L(s==='E'?11:12),cv),el=toScr(L(s==='E'?13:14),cv);let base=Math.PI/2;const hi=s==='E'?23:24;if(vis(hi,.5)){const h=toScr(L(hi),cv);base=Math.atan2(h.y-sh.y,h.x-sh.x)}hArc(x,sh,Math.max(U*8,dist(sh,el)*.6),base,Math.atan2(el.y-sh.y,el.x-sh.x),Math.round(e[s])+'°',s==='E'?HUDC.cy:HUDC.am,U)}

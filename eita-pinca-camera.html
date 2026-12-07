@@ -327,9 +327,16 @@ function setHands(r,now,mirror){const t=now/1000,seen={};
   for(const s of['E','D'])if(!seen[s]&&now-CAM.hSeen[s]>300)delete CAM.Hs[s];
   CAM.P=Object.keys(CAM.Hs).length?CAM.Hs:null}
 const hp=(s,i)=>CAM.Hs[s]&&{x:CAM.Hs[s][i].x*CAM.vw,y:CAM.Hs[s][i].y*CAM.vh};
-function hSize(s){const a=hp(s,0),b=hp(s,9);return a&&b?dist(a,b):1}
-function pinchD(s){return dist(hp(s,4),hp(s,8))/hSize(s)}
-function openness(s){const w=hp(s,0);return[8,12,16,20].reduce((a,i)=>a+dist(hp(s,i),w),0)/4/hSize(s)}
+/* medidas em 3D (x, y e a profundidade z do MediaPipe), para não mudarem quando a mão gira ou balança */
+const hp3=(s,i)=>{const p=CAM.Hs[s][i];return{x:p.x*CAM.vw,y:p.y*CAM.vh,z:(p.z||0)*CAM.vw}};
+const d3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+function hSize(s){return CAM.Hs[s]?d3(hp3(s,0),hp3(s,9))||1:1}
+function pinchD(s){return d3(hp3(s,4),hp3(s,8))/hSize(s)}
+/* abertura = quanto os dedos estão esticados: ângulo médio na articulação do meio (180° = reto) */
+function openness(s){let t=0;for(const[a,b,c]of[[5,6,8],[9,10,12],[13,14,16],[17,18,20]]){const A=hp3(s,a),B=hp3(s,b),C=hp3(s,c),u={x:A.x-B.x,y:A.y-B.y,z:A.z-B.z},v={x:C.x-B.x,y:C.y-B.y,z:C.z-B.z};
+  t+=Math.acos(clamp((u.x*v.x+u.y*v.y+u.z*v.z)/((Math.hypot(u.x,u.y,u.z)*Math.hypot(v.x,v.y,v.z))||1),-1,1))}return t/4/(Math.PI/2)}
+/* velocidade do punho em tamanhos de mão por segundo: mão balançando não conta movimento */
+const WV={};function wristSpeed(s,now){if(!CAM.Hs[s])return 0;const w=hp3(s,0),o=WV[s];WV[s]={x:w.x,y:w.y,t:now,v:o?lerp(o.v||0,Math.hypot(w.x-o.x,w.y-o.y)/hSize(s)/Math.max(.008,(now-o.t)/1000),.3):0};return WV[s].v}
 /* boneco de teste das mãos: o mouse leva a mão; botão pressionado (ou Espaço) fecha a mão ou faz a pinça */
 const DEMOH={mx:.62,my:.55,act:0,actT:0,kind:'pinca',two:false,side:'D',auto:0};
 const HT={0:[0,0],1:[-.18,-.12],2:[-.3,-.25],3:[-.38,-.38],4:[-.44,-.5],5:[-.12,-.5],6:[-.13,-.7],7:[-.13,-.82],8:[-.13,-.93],9:[0,-.52],10:[0,-.75],11:[0,-.88],12:[0,-1],13:[.11,-.5],14:[.12,-.7],15:[.12,-.82],16:[.12,-.92],17:[.2,-.44],18:[.23,-.6],19:[.25,-.7],20:[.26,-.79]};
@@ -675,8 +682,10 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
   if(G.phase==='count'){G.t+=dt;const n=3-Math.floor(G.t);if(n>0){hBig(x,String(n),W/2,H*.45,U*24,HUDC.cy);if(Math.floor(G.t-dt)!==Math.floor(G.t))sndTick()}else{G.phase='play';G.playT=0;G.t0=now;G.closed=p<th[0];G.peak=p;G.taps=[];G.lastClose=now;sndGo();say('Já!');if(G.cfg.modo!=='avaliacao')newOrb(now)}$('cEstado').textContent='Prepare-se';chip(now);return}
   if(G.phase==='play'){G.playT+=dt;
     /* histerese: fecha abaixo de th[0], abre acima de th[1] */
-    if(!G.closed&&p<th[0]){G.closed=true;G.taps.push({t:now,amp:G.peak});G.peak=p;onClose(now,s,x,cv,U)}
-    else if(G.closed&&p>th[1]){G.closed=false;G.peak=p;onOpen(now,s)}
+    const fast=wristSpeed(s,now)>(G.cfg.modo==='avaliacao'?4:2.5),hold=G.cfg.modo==='avaliacao'?0:.1;if(fast)G.peak=Math.min(G.peak,p);
+    if(!G.closed&&p<th[0]&&!fast){G.kc=(G.kc||0)+dt;if(G.kc>=hold){G.kc=0;G.closed=true;G.taps.push({t:now,amp:G.peak});G.peak=p;onClose(now,s,x,cv,U)}}
+    else if(G.closed&&p>th[1]&&!fast){G.kc=(G.kc||0)+dt;if(G.kc>=hold){G.kc=0;G.closed=false;G.peak=p;onOpen(now,s)}}else G.kc=0;
+    if(fast&&G.cfg.modo!=='avaliacao')hBanner(x,W,H*.66,U,'Mão parada no lugar','Só abra e feche os dedos.',HUDC.am);
     G.peak=Math.max(G.peak,p);
     if(G.cfg.modo==='avaliacao'){const el=(now-G.t0)/1000;if(el>=10){endTrial(now);return}}
     else{drawOrb(x,cv,U,now,s);if(G.playT>=G.cfg.dur){G.phase='end';say(`Muito bem! ${G.rows.length} ${KIND==='pinca'?'pinças':'ciclos'}.`);setTimeout(()=>finish(false),900)}}
