@@ -170,12 +170,13 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div id="hImp" class="hbox" hidden><label>Cole aqui o backup<textarea id="hImpTxt" rows="4"></textarea></label><div class="acts"><button class="pri" id="hImpOk" type="button">Importar</button><button class="ghost" id="hImpNo" type="button">Cancelar</button></div></div>
       <div id="hConf" class="hbox" hidden><p style="margin:0">Apagar todas as sessões salvas neste aparelho? Isso não pode ser desfeito.</p><div class="acts"><button class="pri" id="hClrOk" type="button">Apagar tudo</button><button class="ghost" id="hClrNo" type="button">Cancelar</button></div></div>
     </section>
-    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Câmera parada, na altura da cintura, a uns 2,5 metros, de frente para a pessoa, mostrando da cabeça aos pés. Parede, balcão ou cadeira firme ao alcance da mão.</li><li>O jogo mede a pessoa parada e depois pede cada postura com um desenho dos pés. A pessoa pode se apoiar até ficar firme; quando a postura fica certa, o tempo começa e ela solta o apoio.</li><li><b>Avaliação:</b> pés juntos, semi-tandem, tandem e um pé só, 10 segundos cada, como no teste de quatro posturas. O teste para na primeira postura que não completar.</li><li><b>Treino:</b> uma postura, várias vezes, com um alvo que mostra o tronco; o objetivo é manter o ponto no centro.</li><li>O tempo para quando os pés saem do lugar ou o pé levantado encosta no chão. Sem olhos fechados em casa.</li></ol><p class="small"><b>O que dá para confiar:</b> o tempo em cada postura. Em estudos, o tempo medido por câmera nas posturas de pés juntos e semi-tandem concordou com o avaliador, e no tandem concordou bem quando a pessoa não se apoiou. A câmera não vê o apoio da mão, então alguém precisa observar. A oscilação é um dado complementar, ainda sem validação.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
+    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Câmera parada, na altura da cintura, a uns 2,5 metros, de frente para a pessoa, mostrando da cabeça aos pés. Parede, balcão ou cadeira firme ao alcance da mão.</li><li>O jogo mede a pessoa parada e depois pede cada postura com um desenho dos pés. A pessoa pode se apoiar até ficar firme; quando a postura fica certa, o tempo começa e ela solta o apoio.</li><li><b>Avaliação:</b> pés juntos, semi-tandem, tandem e um pé só, 10 segundos cada, como no teste de quatro posturas. Antes de cada postura o jogo mostra os pés e explica; depois de entrar na postura, conta 3, 2, 1. Quem perde a postura tem mais uma tentativa. Se não completar, o teste para ali, como no original (ou siga todas, marcando a opção).</li><li><b>Treino:</b> uma postura, várias vezes, com um alvo que mostra o tronco; o objetivo é manter o ponto no centro.</li><li>O tempo para quando os pés saem do lugar ou o pé levantado encosta no chão. Sem olhos fechados em casa.</li></ol><p class="small"><b>O que dá para confiar:</b> o tempo em cada postura. Em estudos, o tempo medido por câmera nas posturas de pés juntos e semi-tandem concordou com o avaliador, e no tandem concordou bem quando a pessoa não se apoiou. A câmera não vê o apoio da mão, então alguém precisa observar. A oscilação é um dado complementar, ainda sem validação.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
   </div>
   <form id="cfg" autocomplete="off">
       <h2>Ajustes do exercício</h2>
       <label>Identificação (opcional)<small>Use um código, por exemplo P01. Não coloque nome.</small><input type="text" id="pid" maxlength="24"></label>
       <label>Modo<select id="modo"><option value="avaliacao">Avaliação: 4 posturas de 10 s (para na primeira que não completar)</option><option value="treino">Treino: uma postura, várias vezes</option></select></label>
+      <label class="chk"><input type="checkbox" id="todas"> Na avaliação, fazer todas as posturas mesmo se não completar uma (o teste original para na primeira)</label>
       <div class="two"><label>Pé levantado na postura de um pé só<select id="perna"><option value="A">Os dois, um de cada vez</option><option value="D">Direito</option><option value="E">Esquerdo</option></select></label>
       <label id="postBox">Postura do treino<select id="post"><option value="junto">Pés juntos</option><option value="semi">Semi-tandem</option><option value="tandem" selected>Tandem</option><option value="um">Um pé só</option></select></label></div>
       <div class="two"><label id="durBox">Tempo de cada vez<select id="dur"><option value="20">20 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
@@ -642,14 +643,14 @@ const DICA={junto:'Pés juntos, lado a lado, encostados.',semi:'O calcanhar de u
 const LADO={D:'direito',E:'esquerdo'};
 const lab=r=>NOME[r.k]+(r.k==='um'?` (${LADO[r.side]})`:'');
 const GAME={jogo:'Equilíbrio em Pé',key:'eitaEquilibrio',track:'pose',
-  ids:['modo','perna','post','dur','reps','altura','hud','rosto','modelo','voz','som','pid'],
+  ids:['modo','todas','perna','post','dur','reps','altura','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: o boneco faz as posturas sozinho. Aperte Espaço (ou toque na cena) para ele perder o equilíbrio.',
   outs(){const av=$('modo').value==='avaliacao';$('postBox').hidden=av;$('durBox').hidden=av;$('repBox').hidden=av},
   guard(){return $('seguro').checked?'':'Antes de começar, confira a segurança e marque o item nos ajustes.'},
-  readCfg(){return{modo:$('modo').value,perna:$('perna').value,post:$('post').value,dur:+$('dur').value,rep:+$('reps').value,altura:+$('altura').value||null,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{modo:$('modo').value,todas:$('todas').checked,perna:$('perna').value,post:$('post').value,dur:+$('dur').value,rep:+$('reps').value,altura:+$('altura').value||null,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){const av=cfg.modo==='avaliacao',legs=cfg.perna==='A'?['D','E']:[cfg.perna];
     const plan=av?[{k:'junto'},{k:'semi'},{k:'tandem'},...legs.map(side=>({k:'um',side}))]:Array.from({length:cfg.rep},()=>({k:cfg.post,side:legs[0]}));
-    Object.assign(G,{cfg,av,plan,si:0,res:[],phase:'setup',okT:0,t:0,acc:[],cal:null,tr:null,hist:[],inv:0,alvoT:0});
+    Object.assign(G,{att:0,prev:null,fin:0,lastFeet:null,changed:0,cfg,av,plan,si:0,res:[],phase:'setup',okT:0,t:0,acc:[],cal:null,tr:null,hist:[],inv:0,alvoT:0});
     DEMO.rest=true;DEMO.both=false;DEMO.standTarget=1;DEMO.stand=1;DEMO.feet=null;DEMO.sway=0;DEMO.up=1;STYLE='hud';
     say(av?'Equilíbrio em pé. São quatro posturas de dez segundos. Fique de frente para a câmera, com uma parede ou um balcão ao alcance da mão.':'Treino de equilíbrio. Fique de frente para a câmera, com uma parede ou um balcão ao alcance da mão.')},
   key_(e,down){if(e.code==='Space'&&down&&CAM.src==='demo'){G.demoFall=1;return true}return false},
@@ -676,12 +677,12 @@ const GAME={jogo:'Equilíbrio em Pé',key:'eitaEquilibrio',track:'pose',
 function body(){const need=[11,12,23,24,27,28];if(!need.every(i=>vis(i,.4)))return null;const a1=sp(L(27)),a2=sp(L(28)),h1=sp(L(23)),h2=sp(L(24)),sm=mid(sp(L(11)),sp(L(12)));
   return{a1,a2,hm:mid(h1,h2),hw:Math.abs(h1.x-h2.x),sm,nose:vis(0,.4)?sp(L(0)):null}}
 /* a postura pedida está certa? (só pela posição dos tornozelos) */
-function poseOk(b,st,loose){const c=G.cal,dx=Math.abs(b.a1.x-b.a2.x),k=loose?1.3:1;
+function poseOk(b,st,loose){const c=G.cal,dx=Math.abs(b.a1.x-b.a2.x),k=loose?1.6:1;
   if(st.k==='um'){const up=st.side==='D'?b.a2:b.a1,dn=st.side==='D'?b.a1:b.a2;return dn.y-up.y>c.leg*(loose?.035:.07)}
   const lim={junto:.75,semi:.65,tandem:.45}[st.k]*c.hw*k;return dx<lim&&Math.abs(b.a1.y-b.a2.y)<c.leg*(loose?.12:.08)}
 function demoDrive(now){if(CAM.src!=='demo')return;const t=now/1000,st=G.plan[G.si],big=st&&(st.k==='tandem'||st.k==='um')?2:1;
   DEMO.sway=(.004*Math.sin(t*1.7)+.002*Math.sin(t*4.3))*big;
-  if(G.phase==='pose'&&G.t>1)DEMO.feet=st.k,DEMO.upSide=st.side,DEMO.up=1;
+  if(G.phase==='pose'&&G.t>3)DEMO.feet=st.k,DEMO.upSide=st.side,DEMO.up=1;
   if(G.phase==='hold'){const el=(now-G.tr.t0)/1000;if(G.demoFall||(st.k==='um'&&el>7.2&&st.side==='E')){DEMO.feet=st.k==='um'?'junto':null;G.demoFall=0}}
   if(G.phase==='calib'||G.phase==='rest')DEMO.feet=null}
 function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(W,H),U=Math.min(W,H)/100,T0=60*(W/(cvs.clientWidth||W));hudBackground(x,cv,W,H,{rosto:G.cfg&&G.cfg.rosto});
@@ -694,35 +695,46 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
   G.lostT=0;
   if(G.phase==='calib'){G.t+=dt;G.acc.push(b);hBanner(x,W,T0,U,'Fique parado, pés afastados como de costume','Medindo… '+Math.max(0,Math.ceil(2-G.t)));
     if(G.t>=2){const A=G.acc,hw=med(A.map(o=>o.hw)),leg=med(A.map(o=>(o.a1.y+o.a2.y)/2-o.hm.y)),Hp=med(A.filter(o=>o.nose).map(o=>(o.a1.y+o.a2.y)/2-o.nose.y));
-      G.cal={hw,leg,Hp,cm:G.cfg.altura?Hp/(G.cfg.altura*.89):null};G.phase='pose';G.t=0;G.okT=0;announce()}return}
-  if(G.phase==='pose'){G.t+=dt;const ok=poseOk(b,st,false);G.okT=ok?G.okT+dt:0;feetPanel(x,W,H,U,T0,st);
-    hBanner(x,W,T0,U,`${G.av?'Postura '+(G.si+1)+' de '+G.plan.length+': ':''}${NOME[st.k]}${st.k==='um'?' (levante o pé '+LADO[st.side]+')':''}`,ok?'Isso. Fique assim…':DICA[st.k]+' Pode se apoiar até ficar firme.',ok?HUDC.ok:null);
-    if(G.okT>.8){G.phase='hold';G.tr={t0:now,a1:{...b.a1},a2:{...b.a2},s0:{...b.sm},xs:[],path:0,prev:{...b.sm},bad:0,dentro:0};G.hist=[];sndGo();say('Já! Solte o apoio.')}
-    $('cEstado').textContent='Entrando na postura';if(G.t>40){endTry(false,'não conseguiu entrar na postura',now);}return}
+      G.cal={hw,leg,Hp,cm:G.cfg.altura?Hp/(G.cfg.altura*.89):null};G.phase='rest';G.t=0;G.msg='Medida feita. Vamos começar.';G.lastFeet=null;announce()}return}
+  if(G.phase==='pose'||G.phase==='count'){G.t+=dt;const ok=poseOk(b,st,G.phase==='count');const bip=st.k!=='um';
+    if(G.lastFeet&&bip&&!G.changed&&(Math.abs(b.a1.x-G.lastFeet.a1.x)>G.cal.hw*.2||Math.abs(b.a2.x-G.lastFeet.a2.x)>G.cal.hw*.2))G.changed=1;
+    const ready=G.t>=2.5&&(!G.lastFeet||!bip||G.changed);G.okT=ok&&ready?G.okT+dt:0;feetPanel(x,W,H,U,T0,st);
+    const tit=`${G.av?'Postura '+(G.si+1)+' de '+G.plan.length+': ':''}${NOME[st.k]}${st.k==='um'?' (levante o pé '+LADO[st.side]+')':''}${G.att?' · 2ª tentativa':''}`;
+    if(G.phase==='pose'){hBanner(x,W,T0,U,tit,!ready&&G.t>=2.5?'Mude a posição dos pés: '+DICA[st.k]:ok&&ready?'Isso. Fique assim…':DICA[st.k]+' Pode se apoiar até ficar firme.',ok&&ready?HUDC.ok:null);
+      if(G.okT>1){G.phase='count';G.ct=0;say('Fique assim.')}}
+    else{G.ct+=dt;if(!ok){G.phase='pose';G.okT=0;say('Ajuste os pés de novo.');return}const n=3-Math.floor(G.ct);hBanner(x,W,T0,U,tit,'Fique assim. Quando eu disser “já”, solte o apoio.',HUDC.ok);if(n>0){hBig(x,String(n),W/2,H*.45,U*16,HUDC.cy);if(Math.floor(G.ct-dt)!==Math.floor(G.ct))sndTick()}
+      else{G.phase='hold';G.tr={t0:now,a1:{...b.a1},a2:{...b.a2},s0:{...b.sm},xs:[],path:0,prev:{...b.sm},bad:0,dentro:0};G.hist=[];sndGo();say('Já! Solte o apoio.')}}
+    $('cEstado').textContent='Entrando na postura';if(G.t>60){G.tr=null;endTry(false,'não conseguiu entrar na postura',now)}return}
   if(G.phase==='hold'){const r=G.tr,el=(now-r.t0)/1000,lim=G.av?10:G.cfg.dur,c=G.cal,dxs=b.sm.x-r.s0.x;r.xs.push(dxs);r.path+=Math.abs(b.sm.x-r.prev.x);r.prev={...b.sm};
     if(now-(G.lastH||0)>50){G.lastH=now;G.hist.push({t:now/1000,v:dxs/c.Hp*100})}
-    const moved=(st.k==='um'?[st.side==='D'?['a1',b.a1]:['a2',b.a2]]:[['a1',b.a1],['a2',b.a2]]).some(([k,a])=>Math.abs(a.x-r[k].x)>c.hw*.35||Math.abs(a.y-r[k].y)>c.leg*.07);
+    const moved=(st.k==='um'?[st.side==='D'?['a1',b.a1]:['a2',b.a2]]:[['a1',b.a1],['a2',b.a2]]).some(([k,a])=>Math.abs(a.x-r[k].x)>c.hw*.45||Math.abs(a.y-r[k].y)>c.leg*.1);
     const lost=!poseOk(b,st,true);r.bad=moved||lost?r.bad+dt:0;
     const R0=c.Hp*.03,inside=Math.abs(dxs)<R0;if(inside)r.dentro+=dt;
-    if(r.bad>.15){endTry(false,st.k==='um'&&lost?'encostou o pé no chão':'mexeu os pés',now);return}
+    if(r.bad>.4){endTry(false,st.k==='um'&&lost?'encostou o pé no chão':'mexeu os pés',now);return}
     if(el>=lim){endTry(true,'',now);return}
     const fr=el/lim;hPanel(x,W/2-U*17,T0,U*34,U*14,'',U);hBig(x,el.toFixed(1)+' s',W/2,T0+U*6.5,U*7,HUDC.cy);x.fillStyle='rgba(70,227,255,.18)';x.fillRect(W/2-U*14,T0+U*10.5,U*28,U*1.2);x.fillStyle=HUDC.ok;x.fillRect(W/2-U*14,T0+U*10.5,U*28*fr,U*1.2);
     hText(x,`${NOME[st.k].toUpperCase()} · META ${lim} s`,W/2,T0+U*17,{a:'center',s:Math.round(U*2.2),c:HUDC.am});
     swayTarget(x,W,H,U,T0,dxs/c.Hp*100,inside);$('cEstado').textContent='Segurando a postura';$('cTempo').textContent='Tempo '+el.toFixed(1)+' s';drawFX(x,dt);drawPops(x,dt,U);return}
-  if(G.phase==='rest'){G.t+=dt;hBanner(x,W,H*.32,U,G.msg,G.next?'Próxima: '+G.next:'');if(G.t>3.5){if(G.si>=G.plan.length){G.phase='end';setTimeout(()=>finish(false),800)}else{G.phase='pose';G.t=0;G.okT=0;announce()}}}
+  if(G.phase==='rest'){G.t+=dt;const nx=G.plan[G.si],T=6;hBanner(x,W,T0,U,G.msg,nx?`Próxima: ${lab(nx)} · começa em ${Math.max(0,Math.ceil(T-G.t))} s`:'');
+    if(nx){feetPanel(x,W,H,U,T0,nx,true);hText(x,DICA[nx.k],W/2,H*.86,{a:'center',s:Math.round(U*2.4),c:'#CFE8F2',glow:false})}
+    if(G.t>T){G.phase='pose';G.t=0;G.okT=0;G.changed=0;say('Agora entre na postura.')}}
+  if(G.phase==='fim'){G.t+=dt;hBanner(x,W,H*.3,U,'Teste concluído',G.msg);if(G.t>6&&!G.fin){G.fin=1;finish(false)}}
   drawFX(x,dt);drawPops(x,dt,U)}
-function announce(){const st=G.plan[G.si];say(`${NOME[st.k]}${st.k==='um'?', pé '+LADO[st.side]+' levantado':''}. ${DICA[st.k]} Pode se apoiar até ficar firme.`)}
-function endTry(ok,motivo,now,invalid){const r=G.tr,st=G.plan[G.si],c=G.cal;
-  if(invalid&&G.phase==='hold'&&G.inv<2){G.inv++;G.phase='rest';G.t=0;G.msg='Perdi a imagem. Vamos repetir esta postura.';G.next=NOME[st.k];say(G.msg);return}
+function announce(){const st=G.plan[G.si];say(`Primeira postura: ${NOME[st.k]}${st.k==='um'?', pé '+LADO[st.side]+' levantado':''}. ${DICA[st.k]} Pode se apoiar até ficar firme.`)}
+function endTry(ok,motivo,now,invalid){const r=G.tr,st=G.plan[G.si],c=G.cal;if(r&&CAM.P){const bb=body();if(bb)G.lastFeet={a1:{...bb.a1},a2:{...bb.a2}}}
+  if(invalid&&G.inv<2){G.inv++;G.phase='rest';G.t=0;G.msg='Perdi a imagem. Vamos repetir esta postura.';say(G.msg);return}
   const el=r?Math.min((now-r.t0)/1000,G.av?10:G.cfg.dur):0,xs=r&&r.xs.length?r.xs:[0],k=c.cm?1/c.cm:100/c.Hp;
-  const res={k:st.k,side:st.k==='um'?st.side:null,t:el,ok,motivo:ok?'':motivo,osc:(Math.max(...xs)-Math.min(...xs))*k,vel:el>.5&&r?r.path/el*k:0,dentro:r&&el>0?r.dentro/el*100:0};G.res.push(res);G.inv=0;
+  let res={k:st.k,side:st.k==='um'?st.side:null,t:el,ok,motivo:ok?'':motivo,osc:(Math.max(...xs)-Math.min(...xs))*k,vel:el>.5&&r?r.path/el*k:0,dentro:r&&el>0?r.dentro/el*100:0,tent:(G.att||0)+1};G.inv=0;
   ok?(sndHit(),popUp(fmt(el,1)+' s',cvs.width/2,cvs.height*.35,'#4DFFA6')):sndMiss();
-  G.si++;
-  if(G.av&&!ok&&st.k!=='um'){G.si=G.plan.length;G.msg=`${NOME[st.k]}: ${fmt(el,1)} segundos. O teste termina aqui.`}
-  else G.msg=ok?`${lab(res)}: completou os ${G.av?10:G.cfg.dur} segundos.`:`${lab(res)}: ${fmt(el,1)} segundos (${motivo}).`;
-  G.next=G.si<G.plan.length?lab(G.plan[G.si]):'';say(G.msg+(G.next?' Descanse um pouco.':''));G.phase='rest';G.t=0;$('cAcertos').textContent='Posturas '+G.res.length}
+  /* errou na primeira tentativa: explica e deixa tentar mais uma vez */
+  if(!ok&&!G.att){G.att=1;G.prev=res;G.msg=`${lab(res)}: ${fmt(el,1)} segundos (${motivo}). Vamos tentar mais uma vez.`;say(G.msg+' Descanse um pouco.');G.phase='rest';G.t=0;G.lastFeet=null;return}
+  if(G.prev&&G.prev.t>res.t)res={...G.prev,tent:2};G.prev=null;G.att=0;G.res.push(res);$('cAcertos').textContent='Posturas '+G.res.length;G.si++;
+  const done=`${lab(res)}: ${ok?'completou os '+(G.av?10:G.cfg.dur)+' segundos':fmt(res.t,1)+' segundos ('+res.motivo+')'}.`;
+  if(G.av&&!ok&&st.k!=='um'&&!G.cfg.todas){G.si=G.plan.length;G.msg=done+' Como não completou esta postura, as mais difíceis não são testadas. Abrindo o relatório.';say(G.msg);G.phase='fim';G.t=0;return}
+  if(G.si>=G.plan.length){G.msg=done+' Todas as posturas feitas. Abrindo o relatório.';say(G.msg);G.phase='fim';G.t=0;return}
+  G.msg=done;say(done+' Descanse um pouco. Próxima: '+lab(G.plan[G.si])+'. '+DICA[G.plan[G.si].k]);G.phase='rest';G.t=0}
 /* desenho dos pés da postura pedida */
-function feetPanel(x,W,H,U,T0,st){const pw=U*22,px=U*2,py=T0+U*13;hPanel(x,px,py,pw,U*26,'Como pôr os pés',U);const cx=px+pw/2,cy=py+U*16,fw=U*3.2,fl=U*9;
+function feetPanel(x,W,H,U,T0,st,big){const pw=U*22,px=big?W/2-pw/2:U*2,py=big?H*.3:T0+U*13;hPanel(x,px,py,pw,U*26,'Como pôr os pés',U);const cx=px+pw/2,cy=py+U*16,fw=U*3.2,fl=U*9;
   const foot=(fx,fy,on)=>{x.save();x.fillStyle=on?HUDC.cy:'rgba(70,227,255,.15)';x.strokeStyle=HUDC.cy;x.lineWidth=U*.25;x.beginPath();x.ellipse(fx,fy,fw/2,fl/2,0,0,7);x.fill();x.stroke();for(let i=0;i<5;i++){x.beginPath();x.arc(fx-fw*.4+i*fw*.2,fy-fl/2-U*.7,U*.45,0,7);x.fill()}x.restore()};
   const p={junto:[[-fw*.55,0],[fw*.55,0]],semi:[[-fw*.5,fl*.25],[fw*.5,-fl*.25]],tandem:[[0,fl*.52],[0,-fl*.52]],um:[[-fw*.9,0],[fw*.9,-U*2]]}[st.k];
   p.forEach(([dx,dy],i)=>foot(cx+dx,cy+dy,!(st.k==='um'&&i===(st.side==='D'?0:1))));
