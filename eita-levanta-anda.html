@@ -670,7 +670,7 @@ table.evo td,table.evo th{white-space:normal;text-align:left}table.evo caption{t
 const G={phase:'idle'};
 const sp=p=>({x:p.x*CAM.vw,y:p.y*CAM.vh,v:p.v});
 const med=a=>{const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)]};
-const FASES=[['lev','levantar',CH.s1],['ida','ir e virar',CH.s2],['volta','voltar',CH.s3],['sen','sentar','#8c6bd6']];
+const FASES=[['lev','levantar',CH.s1],['ida','ir',CH.s2],['vira','virar','#e0a100'],['volta','voltar',CH.s3],['sen','sentar','#8c6bd6']];
 const GAME={jogo:'Levanta e Anda',key:'eitaTug',track:'pose',
   ids:['modo','tent','familiar','idade','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: toque na cena (ou aperte A) para o boneco fazer o percurso sozinho.',
@@ -688,16 +688,18 @@ const GAME={jogo:'Levanta e Anda',key:'eitaTug',track:'pose',
     $('kpis').innerHTML=(tug?[['Teste','Levanta e anda (TUG)'],['Tempo médio',fmt(m.tug,1)+' s'],['Melhor tempo',fmt(m.tugMin,1)+' s'],['Tentativas cronometradas',String(m.n)]]:[['Teste','Velocidade de marcha (4 m)'],['Velocidade média',fmt(m.vel,2)+' m/s'],['Melhor',fmt(m.velMax,2)+' m/s'],['Tentativas cronometradas',String(m.n)]]).map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
     $('repMeta').textContent=`${new Date(rec.data).toLocaleString('pt-BR')} · ${rec.pid||'sem código'} · ${rec.local==='cam'?'câmera':'teste sem câmera'}${T.some(t=>t.fam)?' · a primeira tentativa foi de familiarização e não entra na média':''}. Tempos medidos pela imagem: compare com o cronômetro nas primeiras sessões.`;
     let h='';
-    if(tug){h+=fig('Fases de cada tentativa',barsChart(T.map((t,i)=>({segs:FASES.map(([k,,c])=>({v:t[k],c,hollow:t.fam})),tip:`${i+1}${t.fam?' (familiarização)':''}: total ${fmt(t.total,1)} s · `+FASES.map(([k,l])=>`${l} ${fmt(t[k],1)} s`).join(' · ')})),Math.max(10,Math.ceil(Math.max(...T.map(t=>t.total)))),'segundos',{xl:'tentativa'})+legend(FASES.map(([,l,c])=>[c,l])),'Tentativa de familiarização em contorno, sem preenchimento.');
+    if(tug){h+=fig('Fases de cada tentativa',barsChart(T.map((t,i)=>({segs:FASES.map(([k,,c])=>({v:t[k],c,hollow:t.fam})),tip:`${i+1}${t.fam?' (familiarização)':''}: total ${fmt(t.total,1)} s · `+FASES.map(([k,l])=>`${l} ${fmt(t[k],1)} s`).join(' · ')})),Math.max(10,Math.ceil(Math.max(...T.map(t=>t.total)))),'segundos',{xl:'tentativa'})+legend(FASES.map(([,l,c])=>[c,l])),`Tentativa de familiarização em contorno, sem preenchimento. Virada média: ${fmt(T.filter(q=>!q.fam).reduce((a,q)=>a+(q.vira||0),0)/Math.max(1,T.filter(q=>!q.fam).length),1)} s. Virada lenta (mais de uns 2,5 a 3 s) ou em muitos passos é comum na doença de Parkinson e se associa a quedas; vale observar.`);
       const ref=tugRef(id);h+=fig('Comparação com a referência',refScale(m.tug,{m:ref?ref.m:null,cut:null},'s',true,Math.max(16,m.tug+4))+`<p class="small" style="margin:6px 0 0">${ref?ref.txt+' ':''}Tempos de 13,5 s ou mais foram associados a risco de queda em idosos da comunidade (Shumway-Cook, 2000). O ponto de corte varia com a população; não use o jogo sozinho para avaliar risco de queda.</p>`,'')}
     else{h+=fig('Velocidade de cada tentativa',barsChart(T.map((t,i)=>({segs:[{v:t.vel,c:CH.s1,hollow:t.fam}],tip:`${i+1}${t.fam?' (familiarização)':''}: ${fmt(t.vel,2)} m/s em ${fmt(t.tempo,1)} s`})),1.6,'m/s',{xl:'tentativa'}),'Abaixo de 0,8 m/s costuma indicar deambulação limitada na comunidade; acima de 1,0 m/s, independência maior. Mudanças de 0,05 a 0,1 m/s entre sessões costumam ser consideradas relevantes.')}
     $('charts').innerHTML=h;
-    $('tab').tHead.innerHTML=tug?'<tr><th>#</th><th>Levantar</th><th>Ir e virar</th><th>Voltar</th><th>Sentar</th><th>Total (s)</th></tr>':'<tr><th>#</th><th>Tempo nos 4 m (s)</th><th>Velocidade (m/s)</th></tr>';
-    $('tab').tBodies[0].innerHTML=T.map((t,i)=>tug?`<tr><td>${i+1}${t.fam?'*':''}</td><td>${fmt(t.lev,1)}</td><td>${fmt(t.ida,1)}</td><td>${fmt(t.volta,1)}</td><td>${fmt(t.sen,1)}</td><td>${fmt(t.total,1)}</td></tr>`:`<tr><td>${i+1}${t.fam?'*':''}</td><td>${fmt(t.tempo,2)}</td><td>${fmt(t.vel,2)}</td></tr>`).join('');
-    const csv=tug?'n;familiarizacao;levantar_s;ir_virar_s;voltar_s;sentar_s;total_s\n'+T.map((t,i)=>[i+1,t.fam?1:0,...['lev','ida','volta','sen','total'].map(k=>t[k].toFixed(2))].join(';')).join('\n'):'n;familiarizacao;tempo_s;velocidade_m_s\n'+T.map((t,i)=>[i+1,t.fam?1:0,t.tempo.toFixed(2),t.vel.toFixed(3)].join(';')).join('\n');
+    $('tab').tHead.innerHTML=tug?'<tr><th>#</th><th>Levantar</th><th>Ir</th><th>Virar</th><th>Voltar</th><th>Sentar</th><th>Total (s)</th></tr>':'<tr><th>#</th><th>Tempo nos 4 m (s)</th><th>Velocidade (m/s)</th></tr>';
+    $('tab').tBodies[0].innerHTML=T.map((t,i)=>tug?`<tr><td>${i+1}${t.fam?'*':''}</td><td>${fmt(t.lev,1)}</td><td>${fmt(t.ida,1)}</td><td>${fmt(t.vira??0,1)}</td><td>${fmt(t.volta,1)}</td><td>${fmt(t.sen,1)}</td><td>${fmt(t.total,1)}</td></tr>`:`<tr><td>${i+1}${t.fam?'*':''}</td><td>${fmt(t.tempo,2)}</td><td>${fmt(t.vel,2)}</td></tr>`).join('');
+    const csv=tug?'n;familiarizacao;levantar_s;ir_s;virar_s;voltar_s;sentar_s;total_s\n'+T.map((t,i)=>[i+1,t.fam?1:0,...['lev','ida','vira','volta','sen','total'].map(k=>(t[k]??0).toFixed(2))].join(';')).join('\n'):'n;familiarizacao;tempo_s;velocidade_m_s\n'+T.map((t,i)=>[i+1,t.fam?1:0,t.tempo.toFixed(2),t.vel.toFixed(3)].join(';')).join('\n');
     $('bCopy').onclick=async()=>{$('copyMsg').textContent=await hCopy(csv)?'CSV copiado.':'Não foi possível copiar.'};
     $('bDl').onclick=()=>{const u=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download=(tug?'tug':'marcha')+'-'+(rec.pid||'sessao')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}},
   frame};
+/* virada: do momento em que o quadril chega a 85% da distância máxima até voltar abaixo de 85% (a pessoa desacelera, vira e acelera) */
+function turnOf(r){const S=r.sm||[];if(S.length<10||!r.dmax)return null;const th=r.dmax*.85;let a=null,b=null,im=0;S.forEach((q,i)=>{if(q.d>S[im].d)im=i});for(let i=0;i<=im;i++)if(S[i].d>=th){a=S[i].t;break}for(let i=im;i<S.length;i++)if(S[i].d<th){b=S[i].t;break}return a!=null&&b!=null&&b>a?[a,b]:null}
 function tugRef(id){if(!id||id<60)return null;const v=id<70?8.1:id<80?9.2:11.3;return{m:v,txt:`Média de ${fmt(v,1)} s para ${id<70?'60 a 69':id<80?'70 a 79':'80 anos ou mais'} (Bohannon, 2006).`}}
 function body(){const hp=vis(23,.5)&&vis(24,.5)?mid(sp(L(23)),sp(L(24))):vis(23,.5)?sp(L(23)):vis(24,.5)?sp(L(24)):null;if(!hp)return null;const sh=vis(11,.5)?sp(L(11)):vis(12,.5)?sp(L(12)):null;return{x:hp.x,y:hp.y,S:sh?Math.abs(hp.y-sh.y):CAM.vh*.2}}
 /* boneco de teste: percurso automático */
@@ -729,12 +731,12 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
     drawMarks(x,cv,U,toX,toY);return}
   if(G.phase==='run'){const r=G.tr,el=(now-r.t0)/1000;drawMarks(x,cv,U,toX,toY);
     if(tug){const d=(b.x-G.x0);if(!r.dir&&Math.abs(d)>G.S*.6)r.dir=Math.sign(d);const dd=r.dir?d*r.dir:0;
-      if(r.lev==null&&p>.8)r.lev=el,r.tS=el;
+      (r.sm||(r.sm=[])).push({t:el,d:dd});if(r.lev==null&&p>.8)r.lev=el,r.tS=el;
       if(r.lev!=null&&dd>r.dmax){r.dmax=dd;r.tTurn=el}
       if(r.tTurn!=null&&r.volta==null&&r.dmax>G.S*1.5&&dd<r.dmax*.85&&!r.back)r.back=1;
       if(r.back&&r.tArr==null&&dd<r.dmax*.2)r.tArr=el;
-      if(r.tArr!=null&&p<.15){const t={fam:r.fam,lev:r.lev,ida:r.tTurn-r.lev,volta:r.tArr-r.tTurn,sen:el-r.tArr,total:el};endTrial(t,now);return}
-      hBig(x,el.toFixed(1)+' s',W/2,T0+U*6,U*8,HUDC.cy);const fase=r.lev==null?'Levantar':!r.back?'Ir e virar':r.tArr==null?'Voltar':'Sentar';hText(x,fase.toUpperCase(),W/2,T0+U*13,{a:'center',s:Math.round(U*2.6),c:HUDC.am})}
+      if(r.tArr!=null&&p<.15){const tv=turnOf(r),t0=tv?tv[0]:r.tTurn,t1=tv?tv[1]:r.tTurn,t={fam:r.fam,lev:r.lev,ida:Math.max(0,t0-r.lev),vira:Math.max(0,t1-t0),volta:Math.max(0,r.tArr-t1),sen:el-r.tArr,total:el};endTrial(t,now);return}
+      hBig(x,el.toFixed(1)+' s',W/2,T0+U*6,U*8,HUDC.cy);const fase=r.lev==null?'Levantar':!r.back?(r.dmax>G.S*1.5&&dd>=r.dmax*.85?'Virar':'Ir'):r.tArr==null?'Voltar':'Sentar';hText(x,fase.toUpperCase(),W/2,T0+U*13,{a:'center',s:Math.round(U*2.6),c:HUDC.am})}
     else{const sA=Math.sign(b.x-G.xA),sB=Math.sign(b.x-G.xB);if(r.pa==null)r.pa=sA,r.pb=sB;
       if(r.tA==null&&sA!==r.pa){r.tA=el;sndTick()}r.pa=sA;
       if(r.tA!=null&&sB!==r.pb){const tempo=el-r.tA;endTrial({fam:r.fam,tempo,vel:4/tempo},now);return}r.pb=sB;

@@ -684,8 +684,10 @@ const GAME={jogo:'Caixa de Blocos',key:'eitaBlocos',track:'hand',
     $('kpis').innerHTML=[['Mão direita',m.bpmD==null?'–':fmt(m.bpmD,0)+' blocos/min'],['Mão esquerda',m.bpmE==null?'–':fmt(m.bpmE,0)+' blocos/min'],['Diferença entre as mãos',m.si==null?'–':fmt(m.si,0)+'%'],['Blocos que caíram antes da divisória',String(m.quedas)]].map(([a,b])=>`<div class="kpi"><span>${a}</span><b>${b}</b></div>`).join('');
     $('repMeta').textContent=`${new Date(rec.data).toLocaleString('pt-BR')} · ${rec.pid||'sem código'} · ${rec.local==='cam'?'câmera':'teste sem câmera'} · ${rec.cfg.modo==='avaliacao'?'avaliação: 15 s de ensaio e 60 s por mão':'treino'} · pegar com ${rec.cfg.pega==='pinca'?'pinça':'a mão fechada'}. Versão virtual: os números não são iguais aos da caixa real e não têm normas próprias ainda; compare o mesmo paciente entre sessões e entre as mãos.`;
     $('charts').innerHTML=R.map(r=>fig(`Mão ${NM[r.s]}: tempo de cada bloco`,barsChart(r.times.map((t,i)=>({segs:[{v:t,c:r.s==='E'?CH.s1:CH.s2}],tip:`${i+1}º bloco: ${fmt(t,1)} s`})),Math.max(3,Math.ceil(Math.max(1,...r.times))),'segundos',{xl:'bloco'}),`${r.n} blocos em ${fmt(r.dur,0)} s (${fmt(r.pm,0)} por minuto). ${r.drops} caíram antes de passar a divisória.`)).join('');
+    const av=(a,k)=>a&&a.length?a.reduce((p,q)=>p+q[k],0)/a.length:null;
+    $('charts').innerHTML+=fig('Como cada bloco foi passado',`<div class="scroll"><table class="stack"><thead><tr><th>Mão</th><th>Tempo para pegar (s)</th><th>Tempo de transporte (s)</th><th>Folga sobre a divisória (% da altura dela)</th></tr></thead><tbody>${R.map(r=>`<tr><td>${NM[r.s]}</td><td>${fmt(av(r.det,'pega'),2)}</td><td>${fmt(av(r.det,'transp'),2)}</td><td>${fmt(av(r.det,'alt'),0)}</td></tr>`).join('')}</tbody></table></div>`,'Tempo para pegar = do último bloco solto até pegar o próximo (alcance e preensão). Transporte = de pegar até soltar (levantar, passar e soltar). Folga = quanto o bloco subiu acima da divisória; folga muito grande gasta tempo e energia, folga perto de zero mostra pouca elevação do ombro ou do cotovelo. Compare as duas mãos: se uma demora mais para pegar, o problema é mais de mão; se demora mais no transporte, de ombro e cotovelo.');
     $('tab').tHead.innerHTML='<tr><th>Mão</th><th>Blocos</th><th>Tempo (s)</th><th>Por minuto</th><th>Quedas</th></tr>';$('tab').tBodies[0].innerHTML=R.map(r=>`<tr><td>${NM[r.s]}</td><td>${r.n}</td><td>${fmt(r.dur,0)}</td><td>${fmt(r.pm,0)}</td><td>${r.drops}</td></tr>`).join('');
-    const csv='mao;blocos;tempo_s;por_minuto;quedas\n'+R.map(r=>[r.s,r.n,r.dur.toFixed(0),r.pm.toFixed(1),r.drops].join(';')).join('\n');
+    const csv='mao;blocos;tempo_s;por_minuto;quedas;pegar_s;transporte_s;folga_pct\n'+R.map(r=>[r.s,r.n,r.dur.toFixed(0),r.pm.toFixed(1),r.drops,(av(r.det,'pega')??0).toFixed(2),(av(r.det,'transp')??0).toFixed(2),(av(r.det,'alt')??0).toFixed(0)].join(';')).join('\n');
     $('bCopy').onclick=async()=>{$('copyMsg').textContent=await hCopy(csv)?'CSV copiado.':'Não foi possível copiar.'};
     $('bDl').onclick=()=>{const u=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='caixa-blocos-'+(rec.pid||'sessao')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}},
   frame};
@@ -715,7 +717,7 @@ function frame(x,W,H,dt,now,running){dt=isFinite(dt)&&dt>0?Math.min(dt,.1):1/60;
   const live=G.phase==='play'||G.phase==='count';G.cand=!G.held&&live?nearest(gp):null;
   if(G.closed)G.pmin=Math.min(G.pmin,p);const solta=G.closed?Math.min(45,G.pmin+20):99;
   if(!G.closed&&p<30){G.kc+=dt;if(G.kc>.08){G.closed=true;G.pmin=p;G.kc=0;if(live)grab(gp)}}else if(G.closed&&p>solta){G.kc+=dt;if(G.kc>.08){G.closed=false;G.kc=0;release(now)}}else G.kc=0;
-  if(G.held){const h=G.held,S=G.size;h.x=gp.x;h.y=gp.y+S*.15;h.vx=0;h.vy=0;h.rot*=.85;if(h.y+S/2>B.top&&Math.abs(h.x-B.mx)<B.wall+S/2)h.y=B.top-S/2;if(h.y+S/2>B.y1)h.y=B.y1-S/2}
+  if(G.held){const h=G.held,S=G.size;h.x=gp.x;h.y=gp.y+S*.15;h.minY=Math.min(h.minY??h.y,h.y);h.vx=0;h.vy=0;h.rot*=.85;if(h.y+S/2>B.top&&Math.abs(h.x-B.mx)<B.wall+S/2)h.y=B.top-S/2;if(h.y+S/2>B.y1)h.y=B.y1-S/2}
   physics(dt);drawBlocks(x,X,Y,U);
   const g=toScr({x:gp.x/CAM.vw,y:gp.y/CAM.vh},cv);x.strokeStyle=G.closed?HUDC.ok:HUDC.cy;x.lineWidth=U*.35;x.beginPath();x.arc(g.x,g.y,U*1.6,0,7);x.stroke();
   if(G.held){const fr=clamp((p-G.pmin)/Math.max(1,solta-G.pmin),0,1);x.strokeStyle=HUDC.am;x.lineWidth=U*.6;x.beginPath();x.arc(g.x,g.y,U*2.6,-Math.PI/2,-Math.PI/2+fr*Math.PI*2);x.stroke();hText(x,'Abra a mão para soltar',g.x,g.y-U*5.5,{a:'center',s:Math.round(U*1.9),c:HUDC.am})}
@@ -728,19 +730,19 @@ function frame(x,W,H,dt,now,running){dt=isFinite(dt)&&dt>0?Math.min(dt,.1):1/60;
     if(el>=lim)endStage(now)}
   if(G.phase==='pause'){G.t+=dt;hBanner(x,W,T0,U,G.msg,'Prepare-se…');if(G.t>3){if(G.next==='cal'){G.phase='setup';G.okT=0}else startStage(now)}}
   drawFX(x,dt);drawPops(x,dt,U)}
-function startStage(now){const s=G.seq[G.si];fill(s);G.cur={s,stage:G.stage,n:0,drops:0,times:[],last:now,dur:0};G.held=null;G.closed=false;G.ps=null;G.phase='count';G.t=0;
+function startStage(now){const s=G.seq[G.si];fill(s);G.cur={s,stage:G.stage,n:0,drops:0,times:[],last:now,dur:0};G.held=null;G.closed=false;G.ps=null;G.lastFree=null;G.phase='count';G.t=0;
   say(G.stage==='ensaio'?`Ensaio com a mão ${NM[s]}.`:`Agora valendo, mão ${NM[s]}.`)}
 function endStage(now){if(G.held){G.held.vy=0;G.held=null}const c=G.cur;c.pm=c.n/Math.max(1,c.dur)*60;G.res.push(c);sndGo();
   if(G.stage==='ensaio'){G.stage='teste';G.phase='pause';G.t=0;G.next='stage';G.msg=`Ensaio: ${c.n} blocos. Agora 60 segundos valendo.`;say(G.msg);return}
   if(G.si<G.seq.length-1){G.si++;G.stage=G.av?'ensaio':'treino';G.phase='pause';G.t=0;G.next='cal';G.cal={};G.msg=`${c.n} blocos com a mão ${NM[c.s]}. Agora a outra mão.`;say(G.msg);return}
   G.phase='end';say(`Terminou: ${c.n} blocos.`);setTimeout(()=>finish(false),1200)}
 function nearest(gp){let best=null,bd=1e9;for(const b of G.blocks){if(b.moved||b.pend)continue;const d=Math.hypot(b.x-gp.x,(b.y-gp.y)*1.2);if(d<bd){bd=d;best=b}}return best&&bd<G.size*1.6?best:null}
-function grab(gp){const b=nearest(gp);if(!b)return;G.held=b;b.from=Math.sign(b.x-box().mx)||1;b.pend=false;sndTick()}
+function grab(gp){const b=nearest(gp);if(!b)return;G.held=b;b.tGrab=performance.now();b.minY=b.y;b.tFree=G.lastFree||G.t0||b.tGrab;b.from=Math.sign(b.x-box().mx)||1;b.pend=false;sndTick()}
 /* solta exatamente onde está, com a velocidade da mão; conta quando assenta do outro lado */
-function release(now){const b=G.held;if(!b)return;G.held=null;const B=box(),S=G.size,side=Math.sign(b.x-B.mx)||1;
+function release(now){const b=G.held;if(!b)return;G.held=null;b.tRel=now;G.lastFree=now;const B=box(),S=G.size,side=Math.sign(b.x-B.mx)||1;
   b.vx=clamp(G.hv?G.hv.x*.6:0,-CAM.vw,CAM.vw);b.vy=clamp(G.hv?G.hv.y*.6:0,-CAM.vh,CAM.vh);b.va=clamp(b.vx/S*.15,-4,4);
   if(side!==b.from){b.pend=true;b.t=now}else if(b.y<B.top-S*.5){G.cur.drops++;sndMiss()}}
-function counted(b){const c=G.cur,now=performance.now();b.pend=false;b.moved=true;c.n++;c.times.push((now-c.last)/1000);c.last=now;sndHit();popUp('+1',cvs.width/2,cvs.height*.3,'#FFD23F');
+function counted(b){const c=G.cur,now=performance.now(),B=box();b.pend=false;b.moved=true;c.n++;if(b.tGrab&&b.tRel)(c.det||(c.det=[])).push({pega:Math.max(0,(b.tGrab-b.tFree)/1000),transp:(b.tRel-b.tGrab)/1000,alt:(B.top-(b.minY+G.size/2))/(B.y1-B.top)*100});c.times.push((now-c.last)/1000);c.last=now;sndHit();popUp('+1',cvs.width/2,cvs.height*.3,'#FFD23F');
   if(G.blocks.every(o=>o.moved)){for(const o of G.blocks)o.moved=false;popUp('Agora passe de volta',cvs.width/2,cvs.height*.45,'#46E3FF');say('Agora passe de volta.')}}
 /* física simples de cubos: gravidade, paredes, divisória, chão e empilhamento; cubo apoiado só na beirada escorrega */
 function physics(dt){const B=box(),S=G.size,gr=CAM.vh*3.2;dt=Math.min(dt,1/30);const L=G.blocks.filter(o=>o!==G.held);
