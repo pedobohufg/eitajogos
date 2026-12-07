@@ -659,16 +659,17 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
   if(Hh)drawHandHud(x,cv,s,{U,col:HUDC.am,hi:G.cfg.pega==='pinca'?[4,8]:[]});
   if(G.phase==='setup'){const items=[{n:`Mão ${NM[s]} na imagem`,ok:!!Hh},{n:'Mão na altura da caixa',ok:!!Hh&&hp(s,9).y>CAM.vh*.3},{n:'Distância',ok:!!Hh&&hSize(s)>CAM.vh*.07&&hSize(s)<CAM.vh*.35}];const ok=items.every(i=>i.ok);G.okT=ok?G.okT+dt:0;hChecklist(x,U*2,T0,U,'Mostre a mão '+NM[s],items,W);
     if(G.okT>1){G.phase='calOpen';G.t=0;G.acc=[];say(G.cfg.pega==='pinca'?'Abra bem a pinça.':'Abra bem a mão.')}$('cEstado').textContent='Arrumando a posição';return}
-  if(!Hh){hBanner(x,W,H*.3,U,`Mostre a mão ${NM[s]}`,'',HUDC.bad);$('cEstado').textContent='Sem rastreamento';drawBlocks(x,X,Y,U);return}
+  if(!Hh&&G.held&&G.phase==='play'){G.lost=(G.lost||0)+dt;if(G.lost>.4){G.closed=false;release(now)}}else G.lost=0;
+  if(!Hh){physics(dt);hBanner(x,W,H*.3,U,`Mostre a mão ${NM[s]}`,'',HUDC.bad);$('cEstado').textContent='Sem rastreamento';drawBlocks(x,X,Y,U);return}
   const v=sigB(s);
   if(G.phase==='calOpen'||G.phase==='calClose'){G.t+=dt;G.acc.push(v);const op=G.phase==='calOpen';hBanner(x,W,T0,U,op?'Abra bem':'Agora feche','Segure assim… '+Math.max(0,Math.ceil(2-G.t)));
     if(G.t>=2){const srt=[...G.acc].sort((a,b)=>a-b);if(op){G.cal.max=srt[Math.floor(srt.length*.85)];G.phase='calClose';G.t=0;G.acc=[];say(G.cfg.pega==='pinca'?'Agora encoste o polegar no indicador.':'Agora feche a mão.')}
       else{G.cal.min=srt[Math.floor(srt.length*.15)];if(G.cal.max-G.cal.min<.08)G.cal.max=G.cal.min+.3;startStage(now)}}$('cEstado').textContent='Calibrando';return}
   const p0=0;const p=clamp((v-G.cal.min)/Math.max(.01,G.cal.max-G.cal.min)*100,-20,130),gp=gripPt(s);G.gp=gp;
-  if(!G.closed&&p<35){G.kc+=dt;if(G.kc>.06){G.closed=true;G.kc=0;grab(gp)}}else if(G.closed&&p>60){G.kc+=dt;if(G.kc>.06){G.closed=false;G.kc=0;release(now)}}else G.kc=0;
+  if(G.closed)G.pmin=Math.min(G.pmin,p);const solta=G.closed?Math.min(50,G.pmin+25):99;if(!G.closed&&p<35){G.kc+=dt;if(G.kc>.06){G.closed=true;G.pmin=p;G.kc=0;grab(gp)}}else if(G.closed&&p>solta){G.kc+=dt;if(G.kc>.05){G.closed=false;G.kc=0;release(now)}}else G.kc=0;
   if(G.held){G.held.x=gp.x;G.held.y=gp.y;G.held.vy=0;if(G.held.y>B.top&&Math.abs(G.held.x-B.mx)<B.wall+G.size*.5){G.held.y=B.top;}}
   physics(dt,now);drawBlocks(x,X,Y,U);
-  const g=toScr({x:gp.x/CAM.vw,y:gp.y/CAM.vh},cv);x.strokeStyle=G.closed?HUDC.ok:HUDC.cy;x.lineWidth=U*.35;x.beginPath();x.arc(g.x,g.y,U*1.6,0,7);x.stroke();
+  const g=toScr({x:gp.x/CAM.vw,y:gp.y/CAM.vh},cv);x.strokeStyle=G.closed?HUDC.ok:HUDC.cy;x.lineWidth=U*.35;x.beginPath();x.arc(g.x,g.y,U*1.6,0,7);x.stroke();if(G.held){const fr=clamp((p-G.pmin)/Math.max(1,solta-G.pmin),0,1);x.strokeStyle=HUDC.am;x.lineWidth=U*.6;x.beginPath();x.arc(g.x,g.y,U*2.6,-Math.PI/2,-Math.PI/2+fr*Math.PI*2);x.stroke();hText(x,'Abra a mão para soltar',g.x,g.y-U*4.5,{a:'center',s:Math.round(U*1.9),c:HUDC.am})}
   if(G.phase==='count'){G.t+=dt;const n=3-Math.floor(G.t);if(n>0){hBig(x,String(n),W/2,H*.3,U*18,HUDC.cy);if(Math.floor(G.t-dt)!==Math.floor(G.t))sndTick()}else{G.phase='play';G.t0=now;sndGo();say('Já!')}hBanner(x,W,T0,U,G.stage==='ensaio'?`Ensaio de 15 segundos: mão ${NM[s]}`:`Mão ${NM[s]}`,G.av&&G.stage!=='ensaio'?'60 segundos valendo':'');return}
   if(G.phase==='play'){const el=(now-G.t0)/1000,lim=G.stage==='ensaio'?15:G.av?60:G.cfg.dur;G.cur.dur=Math.min(el,lim);
     hPanel(x,W/2-U*16,T0,U*32,U*11,'',U);hBig(x,String(G.cur.n),W/2-U*5,T0+U*6,U*7,HUDC.cy);hText(x,G.stage==='ensaio'?'ENSAIO':'BLOCOS',W/2+U*7,T0+U*4.2,{a:'center',s:Math.round(U*1.8),c:'#8FB8C8',glow:false});hText(x,Math.max(0,lim-el).toFixed(0)+' s',W/2+U*7,T0+U*8.6,{a:'center',s:Math.round(U*3.2),w:800});
