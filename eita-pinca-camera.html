@@ -630,6 +630,41 @@ function refScale(val,ref,unit,lowerBetter,max){const W=520,H=78,X0=12,PW=W-24,x
   g+=`<circle cx="${x(val)}" cy="36" r="9" fill="${CH.s1}" stroke="#fff" stroke-width="3"/><text x="${x(val)}" y="18" font-size="13" font-weight="700" text-anchor="middle" fill="${CH.ink}">hoje: ${fmt(val,unit==='s'?1:0)} ${unit}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Resultado comparado com a referência para a idade">${g}</svg>`}
 
+/* ===== padrão clínico comum a todos os jogos com câmera: qualidade da captura, comparação com a sessão anterior e impressão do relatório ===== */
+const QC={on:false};
+function qcStart(){Object.assign(QC,{on:true,fr:0,tr:0,vis:0,vn:0,fps:[],lum:[],lastL:0,lastF:0})}
+function qcTick(now){if(!QC.on)return;QC.fr++;const hand=CAM.track==='hand',ok=hand?!!(CAM.Hs&&Object.keys(CAM.Hs).length):!!CAM.P;if(ok)QC.tr++;
+  if(!hand&&CAM.P){const idx=GAME.qcIdx||[0,11,12,13,14,15,16,23,24,25,26,27,28];let s=0;for(const i of idx)s+=(CAM.P[i]&&CAM.P[i].v)||0;QC.vis+=s/idx.length;QC.vn++}
+  if(now-QC.lastF>1000){QC.lastF=now;if(CAM.fps)QC.fps.push(CAM.fps)}
+  if(CAM.src==='cam'&&CAM.video&&CAM.video.readyState>=2&&now-QC.lastL>1500){QC.lastL=now;try{const c=QC.c||(QC.c=document.createElement('canvas'));c.width=32;c.height=24;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(CAM.video,0,0,32,24);const d=g.getImageData(0,0,32,24).data;let L=0;for(let i=0;i<d.length;i+=4)L+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];QC.lum.push(L/(d.length/4))}catch(e){}}}
+function qcEnd(){QC.on=false;const md=a=>{if(!a.length)return null;const s=[...a].sort((p,q)=>p-q);return s[s.length>>1]},pct=QC.fr?QC.tr/QC.fr*100:0,fps=md(QC.fps),vis=QC.vn?QC.vis/QC.vn:null,lum=md(QC.lum),why=[];
+  if(pct<90)why.push(`o corpo sumiu da imagem em ${fmt(100-pct,0)}% do tempo`);if(fps!=null&&fps<24)why.push(`só ${fmt(fps,0)} quadros por segundo (o ideal é 25 ou mais; feche outros programas ou use o modelo mais leve)`);
+  if(vis!=null&&vis<.7)why.push('partes do corpo ficaram escondidas ou pouco nítidas');if(lum!=null&&lum<55)why.push('pouca luz');if(lum!=null&&lum>215)why.push('luz forte demais ou contraluz');
+  const nivel=pct>=90&&(fps==null||fps>=24)&&(vis==null||vis>=.7)&&(lum==null||(lum>=55&&lum<=215))?'boa':pct>=75&&(fps==null||fps>=15)?'aceitável':'ruim';
+  return{pct,fps,vis,lum,nivel,why}}
+/* menor mudança que passa do erro de medida (MDC) ou mudança considerada importante, quando há referência publicada para o teste original */
+const MDC={'Levanta no Bairro':{t5:[1.7,'erro de medida estimado do teste de 5 vezes'],r30:[3,'erro de medida estimado do teste de 30 segundos']},
+  'Levanta e Anda':{tug:[2.9,'MDC do TUG após AVC (Flansbjer, 2005)'],vel:[.1,'mudança importante na velocidade de marcha (Perera, 2006)']},
+  'Marcha de Lado':{vel:[.1,'mudança importante na velocidade de marcha (Perera, 2006)']}};
+function clinBlock(rec){const old=$('clin');if(old)old.remove();const q=rec.qc,el=document.createElement('div');el.id='clin';el.className='clin';let h='';
+  if(q&&rec.local!=='demo')h+=`<div class="qc qc-${q.nivel==='boa'?'ok':q.nivel==='ruim'?'bad':'mid'}"><b>Qualidade da captura: ${q.nivel}</b> · pessoa vista em ${fmt(q.pct,0)}% do tempo${q.fps?` · ${fmt(q.fps,0)} quadros por segundo`:''}${q.vis!=null?` · nitidez dos pontos ${fmt(q.vis*100,0)}%`:''}${q.lum!=null?` · luz ${q.lum<55?'fraca':q.lum>215?'forte':'adequada'}`:''}.${q.why.length?` <span>Atenção: ${q.why.join('; ')}. ${q.nivel==='ruim'?'Os números desta sessão são pouco confiáveis; repita com a câmera arrumada.':'Interprete os números com cuidado.'}</span>`:''}</div>`;
+  else if(rec.local==='demo')h+='<div class="qc qc-mid"><b>Teste sem câmera.</b> Os números são do boneco de teste e não entram na comparação com sessões reais.</div>';
+  /* comparação com a sessão anterior do mesmo paciente e do mesmo jogo */
+  const H=typeof HM!=='undefined'&&HM[rec.jogo];if(H&&rec.local!=='demo'){if(!rec.pid)h+='<p class="small">Para comparar com sessões anteriores, preencha o código do paciente nos ajustes.</p>';
+    else{const prev=hLoad().filter(x=>x.jogo===rec.jogo&&(x.pid||'')===rec.pid&&x.local===rec.local).pop();
+      if(!prev)h+='<p class="small">Primeira sessão deste paciente neste jogo e com este tipo de captura: a comparação aparece a partir da próxima.</p>';
+      else{const rows=H.map(([k,l,u,d,up])=>{const a=prev.m[k],b=rec.m[k];if(a==null||b==null||!isFinite(a)||!isFinite(b))return'';const df=b-a,mc=MDC[rec.jogo]&&MDC[rec.jogo][k];let lei;
+          if(up==null)lei='–';else{const melhor=up?df>0:df<0;if(mc)lei=Math.abs(df)>=mc[0]?`<b class="${melhor?'up':'dn'}">${melhor?'melhorou':'piorou'}</b>, acima do erro de medida (${fmt(mc[0],mc[0]<1?2:1)}${u})`:'dentro do erro de medida';
+            else lei=Math.abs(df)<1e-9?'igual':`${melhor?'melhorou':'piorou'}; sem erro de medida conhecido para a versão por câmera, confirme na próxima sessão`}
+          return`<tr><td>${esc(l)}</td><td>${fmt(a,d)}${u}</td><td>${fmt(b,d)}${u}</td><td>${df>0?'+':''}${fmt(df,d)}${u}</td><td>${lei}</td></tr>`}).join('');
+        if(rows)h+=`<div class="scroll"><table class="stack evo"><caption>Comparação com a sessão anterior (${dm(prev.data,true)})</caption><thead><tr><th>Medida</th><th>Anterior</th><th>Hoje</th><th>Diferença</th><th>Leitura</th></tr></thead><tbody>${rows}</tbody></table></div>`}}}
+  h+=`<p class="small printonly">EITA! Jogos · Lab.EITA · UFG. Protótipo de pesquisa, sem validação clínica; uso sob supervisão profissional. Gerado em ${new Date().toLocaleString('pt-BR')}.</p>`;
+  el.innerHTML=h;$('kpis').insertAdjacentElement('afterend',el);
+  if(!$('bPrint')){const b=document.createElement('button');b.className='ghost';b.id='bPrint';b.type='button';b.textContent='Imprimir ou salvar em PDF';b.onclick=()=>print();$('bDl').insertAdjacentElement('afterend',b)}}
+(()=>{const st=document.createElement('style');st.textContent=`.clin .qc{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;border:2px solid}.qc-ok{background:#e8f8f0;border-color:#00b894}.qc-mid{background:#fff6e0;border-color:#e0a100}.qc-bad{background:#fdeaea;border-color:#d63031}.qc span{display:block;margin-top:4px}
+table.evo td,table.evo th{white-space:normal;text-align:left}table.evo caption{text-align:left;font-weight:700;padding:6px 0}table.evo .up{color:#00875a}table.evo .dn{color:#c0392b}.printonly{display:none}
+@media print{body *{visibility:hidden!important}#rep,#rep *{visibility:visible!important}#rep{position:absolute;left:0;top:0;width:100%}#rep .acts,#bConf,#rep select{display:none!important}figure.chart,.kpi,table{break-inside:avoid}.printonly{display:block!important}}`;document.head.appendChild(st)})();
+
 const KIND='pinca';
 /* ===== EITA! Pinça e Preensão na Câmera (rastreamento das mãos, realidade mista) ===== */
 /* KIND vem do gerador: 'pinca' (polegar com indicador) ou 'preensao' (abrir e fechar a mão) */
@@ -816,10 +851,10 @@ $('bCam').onclick=async()=>{if(GAME.guard){const g=GAME.guard();if(g){note(g);re
   try{await camStart($('modelo')?$('modelo').value:'lite',GAME.track||'pose');note('Câmera ligada. Nada do vídeo sai deste aparelho.');go()}
   catch(e){camStop();note(errMsg(e))}finally{$('bCam').disabled=$('bDemo').disabled=false}};
 $('bDemo').onclick=()=>{audioInit();demoStart(GAME.track||'pose');note(GAME.demoNote);go()};
-function go(){saveCfg();const cfg=GAME.readCfg();AUD.on=cfg.som;AUD.voz=cfg.voz;RUN={cfg,src:CAM.src};$('rep').hidden=true;GAME.begin(cfg);ui(true);cvs.focus({preventScroll:true})}
+function go(){saveCfg();const cfg=GAME.readCfg();AUD.on=cfg.som;AUD.voz=cfg.voz;RUN={cfg,src:CAM.src};$('rep').hidden=true;qcStart();GAME.begin(cfg);ui(true);cvs.focus({preventScroll:true})}
 $('bStop').onclick=()=>finish(true);
 function finish(manual){if(!RUN)return;const rec=GAME.stop(manual);camStop();RUN=null;ui(false);try{speechSynthesis.cancel()}catch(e){}
-  if(rec){rec.pid=$('pid').value.trim();rec.data=new Date().toISOString();rec.jogo=GAME.jogo;GAME.report(rec);$('rep').hidden=false;histSave(rec);note(rec.local==='demo'?'Teste sem câmera terminado. O relatório fica marcado como teste.':'Sessão terminada. O relatório está abaixo.')}
+  const qc=qcEnd();if(rec){rec.pid=$('pid').value.trim();rec.data=new Date().toISOString();rec.jogo=GAME.jogo;rec.qc=qc;if(rec.m)rec.m.qc=qc.nivel==='boa'?2:qc.nivel==='aceitável'?1:0;GAME.report(rec);try{clinBlock(rec)}catch(e){console.error(e)}$('rep').hidden=false;histSave(rec);note(rec.local==='demo'?'Teste sem câmera terminado. O relatório fica marcado como teste.':'Sessão terminada. O relatório está abaixo.')}
   else note('Sessão interrompida antes de começar o exercício.')}
 /* teste sem câmera: o mouse ou o dedo move o braço do boneco */
 function ptr(e){if(CAM.src!=='demo')return;const r=cvs.getBoundingClientRect(),d=cvs.width/r.width,cv=cover(cvs.width,cvs.height);DEMO.mx=DEMOH.mx=((e.clientX-r.left)*d-cv.ox)/cv.w;DEMO.my=DEMOH.my=((e.clientY-r.top)*d-cv.oy)/cv.h}
@@ -828,7 +863,7 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,sele
 addEventListener('keyup',e=>{if(CAM.src==='demo'&&GAME.key_)GAME.key_(e,false)});
 /* laço */
 function loop(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;const {W,H}=fitCanvas(cvs);
-  requestAnimationFrame(loop);try{if(RUN)camTick(now);GAME.frame(ctx,W,H,dt,now,!!RUN)}catch(e){ctx.restore&&ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;if(!loop.err){loop.err=1;console.error(e)}}}
+  requestAnimationFrame(loop);try{if(RUN){camTick(now);qcTick(now)}GAME.frame(ctx,W,H,dt,now,!!RUN)}catch(e){ctx.restore&&ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;if(!loop.err){loop.err=1;console.error(e)}}}
 requestAnimationFrame(loop);
 addEventListener('visibilitychange',()=>{if(document.hidden&&RUN&&GAME.pause)GAME.pause()});
 

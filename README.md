@@ -66,3 +66,13 @@ A biblioteca fica em `personagens/eita-pessoas.js`:
 
 O jogo sorteia tom de pele, cabelo e roupas para cada tipo de pessoa.
 Para ver o elenco e as variações, abra `personagens/index.html`.
+
+## Padrão clínico dos jogos com câmera
+
+Todos os relatórios dos jogos com câmera trazem:
+
+- **Qualidade da captura:** porcentagem do tempo em que a pessoa foi vista, quadros por segundo, nitidez dos pontos e luz, com um nível (boa, aceitável, ruim) e o motivo quando não é boa.
+- **Comparação com a sessão anterior** do mesmo paciente (pelo código) e do mesmo tipo de captura, com a leitura "acima do erro de medida" quando há referência publicada (TUG, sentar e levantar, velocidade de marcha) e um aviso quando não há.
+- **Impressão ou PDF** só do relatório, com rodapé de identificação.
+
+Análises biomecânicas acrescentadas: suavidade (SPARC), tempo de reação e retidão no Alcance na Câmera; inclinação do tronco em cada levantada no Levanta no Bairro; compensações no pico (tronco, ombro subindo, cotovelo dobrado, braço fora do plano) no Amplitude na Câmera; regularidade do ritmo e altura do joelho na Marcha Estacionária.
