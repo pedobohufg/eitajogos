@@ -14,7 +14,7 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Preensão | `eita-preensao.html` | Força e controle da mão: abrir e fechar a mão para pegar e soltar |
 | EITA! Bimanual | `eita-bimanual.html` | Coordenação entre as duas mãos: carregar a bandeja nivelada |
 | EITA! Espelho | `eita-espelho.html` | Terapia do espelho: a mão saudável se move e o paciente vê o reflexo dela no lugar da mão afetada (tocar luzes, abrir e fechar, pinça dedo a dedo) |
-| EITA! Alcance na Câmera | `eita-alcance-camera.html` | Alcance do braço, sentado, com a câmera: colher frutas a partir do alcance medido no início; avisa quando o tronco compensa |
+| EITA! Alcance na Câmera | `eita-alcance-camera.html` | Alcance do braço, sentado, com a câmera: colher frutas a partir do alcance medido no início; avisa quando o tronco compensa; mede suavidade (SPARC), tempo de reação e retidão de cada alcance |
 | EITA! Levanta no Bairro | `eita-levanta.html` | Sentar e levantar com a câmera: treino e testes de 5 vezes e de 30 segundos; cada levantada enfeita a rua para a festa |
 | EITA! Amplitude na Câmera | `eita-amplitude-camera.html` | Ombro e cotovelo com a câmera: treino até a marca e avaliação do ângulo máximo em 3 tentativas |
 | EITA! Pinça na Câmera | `eita-pinca-camera.html` | Pinça com rastreamento das mãos: pegar pontos de luz e teste de batidas de dedo de 10 s |
@@ -29,6 +29,7 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Mão Firme | `eita-tremor-camera.html` | Medida do tremor das mãos (frequência e amplitude) e treino de segurar um copo d’água sem derramar |
 | EITA! Marcha de Lado | `eita-marcha-lado.html` | Análise da marcha com a câmera de lado: curvas de quadril, joelho e tornozelo por ciclo, cadência, apoio e achados para revisar (joelho rígido, pé caído) |
 | EITA! Fugl-Meyer de Ombro | `eita-fugl-meyer-ombro.html` | Seis tarefas guiadas de ombro e cotovelo; a câmera sugere a pontuação dos itens do Fugl-Meyer que consegue ver e o terapeuta confirma |
+| EITA! Dedo no Nariz | `eita-dedo-nariz.html` | Prova de coordenação com alvo virtual: tempo por ciclo, correções perto do alvo, erro final e suavidade de cada braço |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
