@@ -27,6 +27,7 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Marcha Estacionária | `eita-marcha-camera.html` | Teste de marcha estacionária de 2 minutos: passos com o joelho na altura-alvo, ritmo a cada 30 s e diferença entre as pernas |
 | EITA! Alcance Funcional | `eita-alcance-funcional.html` | Teste de alcance funcional em pé ou sentado, para a frente ou para o lado: alcance sem dar passo e inclinação do tronco |
 | EITA! Mão Firme | `eita-tremor-camera.html` | Medida do tremor das mãos (frequência e amplitude) e treino de segurar um copo d’água sem derramar |
+| EITA! Marcha de Lado | `eita-marcha-lado.html` | Análise da marcha com a câmera de lado: curvas de quadril, joelho e tornozelo por ciclo, cadência, apoio e achados para revisar (joelho rígido, pé caído) |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
