@@ -944,9 +944,14 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,sele
 addEventListener('keyup',e=>{if(CAM.src==='demo'&&GAME.key_)GAME.key_(e,false)});
 /* laço */
 function loop(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;const {W,H}=fitCanvas(cvs);
-  requestAnimationFrame(loop);try{if(RUN){camTick(now);qcTick(now)}GAME.frame(ctx,W,H,dt,now,!!RUN)}catch(e){ctx.restore&&ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;if(!loop.err){loop.err=1;console.error(e)}}}
+  requestAnimationFrame(loop);try{if(RUN){camTick(now);qcTick(now)}GAME.frame(ctx,W,H,dt,now,!!RUN);marca(ctx,W,H)}catch(e){ctx.restore&&ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;if(!loop.err){loop.err=1;console.error(e)}}}
 requestAnimationFrame(loop);
 addEventListener('visibilitychange',()=>{if(document.hidden&&RUN&&GAME.pause)GAME.pause()});
+
+/* marca discreta do Lab.EITA e da UFG no canto inferior esquerdo da cena */
+const MARCA=[...document.querySelectorAll('.logos img')];
+function marca(x,W,H){const ok=MARCA.filter(i=>i.complete&&i.naturalWidth);if(!ok.length)return;const h=Math.round(Math.max(16,Math.min(W,H)*.042)),pad=Math.round(h*.28),gap=Math.round(h*.35),ws=ok.map(i=>i.naturalWidth/i.naturalHeight*h),bw=ws.reduce((a,b)=>a+b,0)+gap*(ok.length-1)+pad*2,bh=h+pad*2,m=Math.round(Math.min(W,H)*.02),bx=m,by=H-bh-m;
+  x.save();x.setTransform(1,0,0,1,0,0);x.globalAlpha=.62;x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,bh*.3):x.rect(bx,by,bw,bh);x.fill();x.globalAlpha=.8;let cx=bx+pad;ok.forEach((i,k)=>{x.drawImage(i,cx,by+pad,ws[k],h);cx+=ws[k]+gap});x.restore()}
 
 }
 </script>
