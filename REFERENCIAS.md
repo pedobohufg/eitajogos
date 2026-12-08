@@ -4,7 +4,7 @@ Valores de comparação que aparecem nos relatórios. Quase todos vêm de testes
 
 | Jogo | Referência no relatório | Fonte |
 |---|---|---|
-| Levanta no Bairro | Sentar e levantar 30 s por idade e sexo; 5 vezes: 11,4 s (60–69), 12,6 s (70–79), 14,8 s (80–89) | CDC STEADI; Bohannon, 2006 |
+| Levanta no Bairro | Sentar e levantar 30 s: ponto de corte por idade e sexo a partir de 60 anos; abaixo de 60, mediana de cerca de 17 levantadas no melhor momento da vida adulta. 5 vezes: 6,2 s (19–49), 7,1 s (50–59), 11,4 s (60–69), 12,6 s (70–79), 14,8 s (80–89) | CDC STEADI; Warden et al., 2022; Tveter et al., 2014; Bohannon, 2006 e 2007 |
 | Levanta e Anda (TUG) | 8,1 s (60–69), 9,2 s (70–79), 11,3 s (80–99); 13,5 s ou mais associado a quedas; MDC 2,9 s após AVC | Bohannon, 2006; Shumway-Cook, 2000; Flansbjer, 2005 |
 | Levanta e Anda (marcha 4 m) e Marcha de Lado | Velocidade confortável por década e sexo (ex.: mulheres 70–79: 1,13 m/s); < 0,8 m/s deambulação limitada; mudança importante 0,1 m/s | Bohannon e Andrews, 2011; Perera, 2006 |
 | Marcha de Lado | Cadência de 100 a 120 passos/min; ângulos típicos de joelho, tornozelo e quadril | estudos CADENCE-Adults; Perry e Burnfield |
