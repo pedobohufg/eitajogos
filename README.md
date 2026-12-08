@@ -30,6 +30,7 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Marcha de Lado | `eita-marcha-lado.html` | Análise da marcha com a câmera de lado: curvas de quadril, joelho e tornozelo por ciclo, cadência, apoio e achados para revisar (joelho rígido, pé caído) |
 | EITA! Fugl-Meyer de Ombro | `eita-fugl-meyer-ombro.html` | Seis tarefas guiadas de ombro e cotovelo; a câmera sugere a pontuação dos itens do Fugl-Meyer que consegue ver e o terapeuta confirma |
 | EITA! Dedo no Nariz | `eita-dedo-nariz.html` | Prova de coordenação com alvo virtual: tempo por ciclo, correções perto do alvo, erro final e suavidade de cada braço |
+| EITA! UULEX | `eita-uulex-camera.html` | Teste de exercício dos braços sem apoio (UULEX) para DPOC e reabilitação cardiopulmonar: faixas virtuais ajustadas ao alcance, ritmo pelo som, troca de carga guiada, contagem de movimentos, Borg, FC e SpO2 antes e depois |
 | EITA! Calçada | `eita-calcada.html` | Educação e acessibilidade: um bairro visto da cadeira de rodas, com barreiras da NBR 9050 nos modos "hoje" e "acessível" |
 
 A página inicial (`index.html`) reúne todos os jogos. Nela se escolhe o paciente uma vez, e o código dele segue para cada jogo. A mesma página mostra o histórico de sessões e relatórios de evolução.
