@@ -178,6 +178,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <label>Teste<select id="modo"><option value="tug">Levanta e anda (TUG): levantar, andar 3 m, virar, voltar e sentar</option><option value="marcha">Velocidade de marcha: 4 metros no passo normal</option></select></label>
       <div class="two"><label>Tentativas valendo<select id="tent"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
       <label>Idade (opcional)<small>Para a referência no relatório.</small><input type="text" id="idade" maxlength="3" inputmode="numeric" pattern="[0-9]*"></label></div>
+      <div class="two"><span></span><label>Sexo (opcional)<select id="sexo"><option value="">Não informar</option><option value="F">Feminino</option><option value="M">Masculino</option></select></label></div>
       <label class="chk"><input type="checkbox" id="familiar" checked> Fazer antes uma tentativa de familiarização (não entra na média)</label>
       <label class="chk"><input type="checkbox" id="seguro"> Caminho livre, cadeira firme encostada na parede e alguém por perto para ajudar.</label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
@@ -627,8 +628,8 @@ function ref5(idade){if(!idade)return null;if(idade<50)return{m:6.2,txt:'Média 
   const v=idade<70?11.4:idade<80?12.6:14.8;return{m:v,txt:`Média de ${fmt(v,1)} s para ${idade<70?'60 a 69':idade<80?'70 a 79':'80 a 89'} anos (Bohannon 2006). Tempos acima de 12 a 15 s se associam a risco de queda, conforme a população.`}}
 function refScale(val,ref,unit,lowerBetter,max){const W=520,H=78,X0=12,PW=W-24,x=v=>X0+clamp(v/max,0,1)*PW;let g=`<rect x="${X0}" y="30" width="${PW}" height="12" rx="6" fill="${CH.grid}"/>`;
   if(ref.cut!=null)g+=lowerBetter?'':`<rect x="${X0}" y="30" width="${x(ref.cut)-X0}" height="12" rx="6" fill="${CH.s2}" fill-opacity=".35"/><line x1="${x(ref.cut)}" x2="${x(ref.cut)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2"/><text x="${x(ref.cut)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">abaixo da média &lt; ${ref.cut}</text>`;
-  if(ref.m!=null)g+=`<line x1="${x(ref.m)}" x2="${x(ref.m)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2" stroke-dasharray="4 3"/><text x="${x(ref.m)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">média da idade ${fmt(ref.m,1)} ${unit}</text>`;
-  g+=`<circle cx="${x(val)}" cy="36" r="9" fill="${CH.s1}" stroke="#fff" stroke-width="3"/><text x="${x(val)}" y="18" font-size="13" font-weight="700" text-anchor="middle" fill="${CH.ink}">hoje: ${fmt(val,unit==='s'?1:0)} ${unit}</text>`;
+  if(ref.m!=null)g+=`<line x1="${x(ref.m)}" x2="${x(ref.m)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2" stroke-dasharray="4 3"/><text x="${x(ref.m)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">média da idade ${fmt(ref.m,unit==='m/s'?2:1)} ${unit}</text>`;
+  g+=`<circle cx="${x(val)}" cy="36" r="9" fill="${CH.s1}" stroke="#fff" stroke-width="3"/><text x="${x(val)}" y="18" font-size="13" font-weight="700" text-anchor="middle" fill="${CH.ink}">hoje: ${fmt(val,unit==='m/s'?2:unit==='s'||unit==='cm'?1:0)} ${unit}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Resultado comparado com a referência para a idade">${g}</svg>`}
 
 /* ===== padrão clínico comum a todos os jogos com câmera: qualidade da captura, comparação com a sessão anterior e impressão do relatório ===== */
@@ -666,17 +667,27 @@ function clinBlock(rec){const old=$('clin');if(old)old.remove();const q=rec.qc,e
 table.evo td,table.evo th{white-space:normal;text-align:left}table.evo caption{text-align:left;font-weight:700;padding:6px 0}table.evo .up{color:#00875a}table.evo .dn{color:#c0392b}.printonly{display:none}
 @media print{body *{visibility:hidden!important}#rep,#rep *{visibility:visible!important}#rep{position:absolute;left:0;top:0;width:100%}#rep .acts,#bConf,#rep select{display:none!important}figure.chart,.kpi,table{break-inside:avoid}.printonly{display:block!important}}`;document.head.appendChild(st)})();
 
+/* ===== referências normativas publicadas, usadas nos relatórios dos jogos com câmera ===== */
+const NORMAS={
+  /* velocidade de marcha confortável, m/s (Bohannon e Andrews, 2011, metanálise) */
+  marcha:{M:[[29,1.36],[39,1.43],[49,1.43],[59,1.43],[69,1.34],[79,1.26],[200,.97]],F:[[29,1.34],[39,1.34],[49,1.39],[59,1.31],[69,1.24],[79,1.13],[200,.94]]},
+  /* apoio num pé só, olhos abertos, melhor de 3 tentativas de até 45 s (Springer et al., 2007) */
+  umPe:{F:[[39,45.1],[49,42.1],[59,40.9],[69,30.4],[79,16.7],[200,10.6]],M:[[39,44.4],[49,41.6],[59,41.5],[69,33.8],[79,25.9],[200,8.7]],T:[[39,44.7],[49,41.9],[59,41.2],[69,32.1],[79,21.5],[200,9.4]]}};
+const FAIXA=a=>a<=29?'até 29':a<=39?'30 a 39':a<=49?'40 a 49':a<=59?'50 a 59':a<=69?'60 a 69':a<=79?'70 a 79':'80 ou mais';
+function normaDe(tab,idade,sexo){if(!idade)return null;const t=tab[sexo]||tab.T||null;if(!t)return null;const r=t.find(q=>idade<=q[0]);return r?r[1]:null}
+function refBox(titulo,linhas,fonte){return fig(titulo,`<ul style="margin:0;padding-left:20px">${linhas.map(l=>`<li>${l}</li>`).join('')}</ul>`,fonte)}
+
 /* ===== EITA! Levanta e Anda: Timed Up and Go (TUG) e velocidade de marcha de 4 m, com a câmera ===== */
 const G={phase:'idle'};
 const sp=p=>({x:p.x*CAM.vw,y:p.y*CAM.vh,v:p.v});
 const med=a=>{const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)]};
 const FASES=[['lev','levantar',CH.s1],['ida','ir',CH.s2],['vira','virar','#e0a100'],['volta','voltar',CH.s3],['sen','sentar','#8c6bd6']];
 const GAME={jogo:'Levanta e Anda',key:'eitaTug',track:'pose',
-  ids:['modo','tent','familiar','idade','hud','rosto','modelo','voz','som','pid'],
+  ids:['modo','tent','familiar','idade','sexo','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: toque na cena (ou aperte A) para o boneco fazer o percurso sozinho.',
   guard(){return $('seguro').checked?'':'Antes de começar, confira a segurança e marque o item nos ajustes.'},
   outs(){},
-  readCfg(){return{modo:$('modo').value,tent:+$('tent').value,familiar:$('familiar').checked,idade:+$('idade').value||null,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{modo:$('modo').value,tent:+$('tent').value,familiar:$('familiar').checked,idade:+$('idade').value||null,sexo:$('sexo').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){Object.assign(G,{cfg,phase:'setup',okT:0,t:0,acc:[],trials:[],tr:null,hist:[],ys:null,yt:null,x0:null,xA:null,xB:null,S:0,n:0});DEMO.rest=true;DEMO.both=false;DEMO.wx=cfg.modo==='tug'?-.25:0;DEMO.standTarget=cfg.modo==='marcha'?1:0;DEMO.stand=DEMO.standTarget;DEMO.script=0;STYLE='hud';
     say(cfg.modo==='marcha'?'Velocidade de marcha. Coloque a câmera de lado para o caminho, longe o bastante para ver as duas marcas.':'Levanta e anda. Coloque a câmera de lado, a uns quatro metros, vendo a cadeira e a marca de três metros.')},
   key_(e,down){if((e.key==='a'||e.key==='A')&&down){DEMO.script=performance.now();return true}return false},
@@ -691,6 +702,7 @@ const GAME={jogo:'Levanta e Anda',key:'eitaTug',track:'pose',
     if(tug){h+=fig('Fases de cada tentativa',barsChart(T.map((t,i)=>({segs:FASES.map(([k,,c])=>({v:t[k],c,hollow:t.fam})),tip:`${i+1}${t.fam?' (familiarização)':''}: total ${fmt(t.total,1)} s · `+FASES.map(([k,l])=>`${l} ${fmt(t[k],1)} s`).join(' · ')})),Math.max(10,Math.ceil(Math.max(...T.map(t=>t.total)))),'segundos',{xl:'tentativa'})+legend(FASES.map(([,l,c])=>[c,l])),`Tentativa de familiarização em contorno, sem preenchimento. Virada média: ${fmt(T.filter(q=>!q.fam).reduce((a,q)=>a+(q.vira||0),0)/Math.max(1,T.filter(q=>!q.fam).length),1)} s. Virada lenta (mais de uns 2,5 a 3 s) ou em muitos passos é comum na doença de Parkinson e se associa a quedas; vale observar.`);
       const ref=tugRef(id);h+=fig('Comparação com a referência',refScale(m.tug,{m:ref?ref.m:null,cut:null},'s',true,Math.max(16,m.tug+4))+`<p class="small" style="margin:6px 0 0">${ref?ref.txt+' ':''}Tempos de 13,5 s ou mais foram associados a risco de queda em idosos da comunidade (Shumway-Cook, 2000). O ponto de corte varia com a população; não use o jogo sozinho para avaliar risco de queda.</p>`,'')}
     else{h+=fig('Velocidade de cada tentativa',barsChart(T.map((t,i)=>({segs:[{v:t.vel,c:CH.s1,hollow:t.fam}],tip:`${i+1}${t.fam?' (familiarização)':''}: ${fmt(t.vel,2)} m/s em ${fmt(t.tempo,1)} s`})),1.6,'m/s',{xl:'tentativa'}),'Abaixo de 0,8 m/s costuma indicar deambulação limitada na comunidade; acima de 1,0 m/s, independência maior. Mudanças de 0,05 a 0,1 m/s entre sessões costumam ser consideradas relevantes.')}
+    if(!tug){const n=normaDe(NORMAS.marcha,id,rec.cfg.sexo);h+=n?fig('Comparação com a referência da idade',refScale(m.vel,{m:n,cut:null},'m/s',false,Math.max(1.8,m.vel+.3)),`Velocidade confortável média de ${rec.cfg.sexo==='M'?'homens':'mulheres'} de ${FAIXA(id)} anos: ${fmt(n,2)} m/s (Bohannon e Andrews, 2011, metanálise com adultos saudáveis). Hoje: ${fmt(m.vel/n*100,0)}% da média.`):fig('Comparação com a referência da idade','<p class="small" style="margin:0">Informe idade e sexo para ver a velocidade média de adultos saudáveis da mesma faixa (Bohannon e Andrews, 2011).</p>','')}
     $('charts').innerHTML=h;
     $('tab').tHead.innerHTML=tug?'<tr><th>#</th><th>Levantar</th><th>Ir</th><th>Virar</th><th>Voltar</th><th>Sentar</th><th>Total (s)</th></tr>':'<tr><th>#</th><th>Tempo nos 4 m (s)</th><th>Velocidade (m/s)</th></tr>';
     $('tab').tBodies[0].innerHTML=T.map((t,i)=>tug?`<tr><td>${i+1}${t.fam?'*':''}</td><td>${fmt(t.lev,1)}</td><td>${fmt(t.ida,1)}</td><td>${fmt(t.vira??0,1)}</td><td>${fmt(t.volta,1)}</td><td>${fmt(t.sen,1)}</td><td>${fmt(t.total,1)}</td></tr>`:`<tr><td>${i+1}${t.fam?'*':''}</td><td>${fmt(t.tempo,2)}</td><td>${fmt(t.vel,2)}</td></tr>`).join('');

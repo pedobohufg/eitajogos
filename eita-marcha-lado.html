@@ -177,6 +177,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <label>Identificação (opcional)<small>Use um código, por exemplo P01. Não coloque nome.</small><input type="text" id="pid" maxlength="24"></label>
       <div class="two"><label>Passagens pela frente da câmera<select id="passes"><option value="4">4</option><option value="6" selected>6</option><option value="8">8</option></select></label>
       <label>Altura da pessoa em cm (opcional)<small>Para estimar a velocidade.</small><input type="text" id="altura" maxlength="3" inputmode="numeric" pattern="[0-9]*"></label></div>
+      <div class="two"><label>Idade (opcional)<small>Para a velocidade de referência.</small><input type="text" id="idade" maxlength="3" inputmode="numeric" pattern="[0-9]*"></label><label>Sexo (opcional)<select id="sexo"><option value="">Não informar</option><option value="F">Feminino</option><option value="M">Masculino</option></select></label></div>
       <label class="chk"><input type="checkbox" id="seguro"> Corredor livre, sem tapetes, e alguém por perto para ajudar.</label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="rosto"> Borrar o rosto no vídeo</label></div>
@@ -625,8 +626,8 @@ function ref5(idade){if(!idade)return null;if(idade<50)return{m:6.2,txt:'Média 
   const v=idade<70?11.4:idade<80?12.6:14.8;return{m:v,txt:`Média de ${fmt(v,1)} s para ${idade<70?'60 a 69':idade<80?'70 a 79':'80 a 89'} anos (Bohannon 2006). Tempos acima de 12 a 15 s se associam a risco de queda, conforme a população.`}}
 function refScale(val,ref,unit,lowerBetter,max){const W=520,H=78,X0=12,PW=W-24,x=v=>X0+clamp(v/max,0,1)*PW;let g=`<rect x="${X0}" y="30" width="${PW}" height="12" rx="6" fill="${CH.grid}"/>`;
   if(ref.cut!=null)g+=lowerBetter?'':`<rect x="${X0}" y="30" width="${x(ref.cut)-X0}" height="12" rx="6" fill="${CH.s2}" fill-opacity=".35"/><line x1="${x(ref.cut)}" x2="${x(ref.cut)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2"/><text x="${x(ref.cut)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">abaixo da média &lt; ${ref.cut}</text>`;
-  if(ref.m!=null)g+=`<line x1="${x(ref.m)}" x2="${x(ref.m)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2" stroke-dasharray="4 3"/><text x="${x(ref.m)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">média da idade ${fmt(ref.m,1)} ${unit}</text>`;
-  g+=`<circle cx="${x(val)}" cy="36" r="9" fill="${CH.s1}" stroke="#fff" stroke-width="3"/><text x="${x(val)}" y="18" font-size="13" font-weight="700" text-anchor="middle" fill="${CH.ink}">hoje: ${fmt(val,unit==='s'?1:0)} ${unit}</text>`;
+  if(ref.m!=null)g+=`<line x1="${x(ref.m)}" x2="${x(ref.m)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2" stroke-dasharray="4 3"/><text x="${x(ref.m)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">média da idade ${fmt(ref.m,unit==='m/s'?2:1)} ${unit}</text>`;
+  g+=`<circle cx="${x(val)}" cy="36" r="9" fill="${CH.s1}" stroke="#fff" stroke-width="3"/><text x="${x(val)}" y="18" font-size="13" font-weight="700" text-anchor="middle" fill="${CH.ink}">hoje: ${fmt(val,unit==='m/s'?2:unit==='s'||unit==='cm'?1:0)} ${unit}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Resultado comparado com a referência para a idade">${g}</svg>`}
 
 /* ===== padrão clínico comum a todos os jogos com câmera: qualidade da captura, comparação com a sessão anterior e impressão do relatório ===== */
@@ -664,6 +665,16 @@ function clinBlock(rec){const old=$('clin');if(old)old.remove();const q=rec.qc,e
 table.evo td,table.evo th{white-space:normal;text-align:left}table.evo caption{text-align:left;font-weight:700;padding:6px 0}table.evo .up{color:#00875a}table.evo .dn{color:#c0392b}.printonly{display:none}
 @media print{body *{visibility:hidden!important}#rep,#rep *{visibility:visible!important}#rep{position:absolute;left:0;top:0;width:100%}#rep .acts,#bConf,#rep select{display:none!important}figure.chart,.kpi,table{break-inside:avoid}.printonly{display:block!important}}`;document.head.appendChild(st)})();
 
+/* ===== referências normativas publicadas, usadas nos relatórios dos jogos com câmera ===== */
+const NORMAS={
+  /* velocidade de marcha confortável, m/s (Bohannon e Andrews, 2011, metanálise) */
+  marcha:{M:[[29,1.36],[39,1.43],[49,1.43],[59,1.43],[69,1.34],[79,1.26],[200,.97]],F:[[29,1.34],[39,1.34],[49,1.39],[59,1.31],[69,1.24],[79,1.13],[200,.94]]},
+  /* apoio num pé só, olhos abertos, melhor de 3 tentativas de até 45 s (Springer et al., 2007) */
+  umPe:{F:[[39,45.1],[49,42.1],[59,40.9],[69,30.4],[79,16.7],[200,10.6]],M:[[39,44.4],[49,41.6],[59,41.5],[69,33.8],[79,25.9],[200,8.7]],T:[[39,44.7],[49,41.9],[59,41.2],[69,32.1],[79,21.5],[200,9.4]]}};
+const FAIXA=a=>a<=29?'até 29':a<=39?'30 a 39':a<=49?'40 a 49':a<=59?'50 a 59':a<=69?'60 a 69':a<=79?'70 a 79':'80 ou mais';
+function normaDe(tab,idade,sexo){if(!idade)return null;const t=tab[sexo]||tab.T||null;if(!t)return null;const r=t.find(q=>idade<=q[0]);return r?r[1]:null}
+function refBox(titulo,linhas,fonte){return fig(titulo,`<ul style="margin:0;padding-left:20px">${linhas.map(l=>`<li>${l}</li>`).join('')}</ul>`,fonte)}
+
 /* ===== EITA! Marcha de Lado: análise da marcha com a câmera de lado (ângulos de quadril, joelho e tornozelo por ciclo) ===== */
 const G={phase:'idle'};
 const sp=p=>({x:p.x*CAM.vw,y:p.y*CAM.vh});
@@ -674,11 +685,11 @@ const gau=(p,c,w)=>Math.exp(-((((p-c+1.5)%1-.5)/w)**2)/2);
 const TIP={hip:p=>10+21*Math.cos(2*Math.PI*p-.25),knee:p=>4+14*gau(p,.14,.06)+54*gau(p,.72,.1),ank:p=>-6*gau(p,.06,.03)+11*gau(p,.44,.09)-18*gau(p,.63,.045)};
 const JN={hip:'Quadril (flexão +, extensão −)',knee:'Joelho (flexão)',ank:'Tornozelo (dorsiflexão +, flexão plantar −)'};
 const GAME={jogo:'Marcha de Lado',key:'eitaMarchaLado',track:'pose',
-  ids:['passes','altura','hud','rosto','modelo','voz','som','pid'],
+  ids:['passes','altura','idade','sexo','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: o boneco caminha de lado, indo e voltando. A perna direita dele tem o joelho mais duro e o pé caído no balanço, para mostrar os achados.',
   outs(){},
   guard(){return $('seguro').checked?'':'Antes de começar, confira a segurança e marque o item nos ajustes.'},
-  readCfg(){return{passes:+$('passes').value,altura:+$('altura').value||null,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{passes:+$('passes').value,altura:+$('altura').value||null,idade:+$('idade').value||null,sexo:$('sexo').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){Object.assign(G,{cfg,phase:'setup',okT:0,t:0,acc:[],cal:null,pass:null,passes:[],cycles:[],still:0,gone:0,live:[],dm:{x:.5,dir:1,ph:0,out:0,t0:performance.now()}});DEMO.rest=true;DEMO.standTarget=1;STYLE='hud';
     say('Marcha de lado. Coloque a câmera de lado para um corredor de uns 5 metros, na altura do quadril, longe o bastante para ver o corpo inteiro andando.')},
   key_(){return false},
@@ -693,6 +704,10 @@ const GAME={jogo:'Marcha de Lado',key:'eitaMarchaLado',track:'pose',
     $('repMeta').textContent=`${new Date(rec.data).toLocaleString('pt-BR')} · ${rec.pid||'sem código'} · ${rec.local==='cam'?'câmera':'teste sem câmera'}. Ângulos em 2D, medidos só na perna do lado da câmera; roupas largas, câmera fora do plano da marcha e baixa iluminação aumentam o erro, que pode ser de vários graus. Não guarda vídeo, só os pontos do corpo. Não substitui o laboratório de marcha: use para triagem e para acompanhar a mesma pessoa, com a mesma montagem.`;
     let h='';for(const j of['hip','knee','ank'])h+=fig(JN[j],gaitChart(j,Ls,col),'Cada linha é a média dos ciclos de uma perna; a faixa clara mostra a variação entre ciclos. A linha cinza tracejada é uma curva típica aproximada de adultos, só como guia. A linha vertical marca a saída do pé do chão.');
     const F=findings(Ls);h+=fig('Achados para o terapeuta revisar',F.length?`<ul style="margin:0;padding-left:20px">${F.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p class="small" style="margin:0">Nenhum achado fora das faixas usadas aqui.</p>','Sinais sugeridos pelos ângulos, inspirados em escalas visuais de marcha. Confirme olhando a pessoa caminhar.');
+    {const id=rec.cfg.idade,n=normaDe(NORMAS.marcha,id,rec.cfg.sexo);const L=[`<b>Cadência:</b> hoje ${fmt(m.cad,0)} passos/min. Adultos saudáveis andando em passo confortável costumam ficar entre 100 e 120 passos/min; 100 passos/min corresponde a caminhada de intensidade moderada em adultos (estudos CADENCE-Adults).`];
+      L.push(m.vel!=null?(n?`<b>Velocidade:</b> hoje ${fmt(m.vel,2)} m/s; média de ${rec.cfg.sexo==='M'?'homens':'mulheres'} saudáveis de ${FAIXA(id)} anos: ${fmt(n,2)} m/s (Bohannon e Andrews, 2011). Abaixo de 0,8 m/s costuma indicar deambulação limitada na comunidade.`:'<b>Velocidade:</b> informe idade e sexo para ver a média da mesma faixa (Bohannon e Andrews, 2011).'):'<b>Velocidade:</b> informe a altura para estimar.');
+      L.push('<b>Ângulos típicos de adultos (marcha normal):</b> joelho com uns 5° no contato inicial, 15° a 20° no início do apoio e 55° a 65° no balanço; tornozelo com uns 10° de dorsiflexão no fim do apoio e 15° a 20° de flexão plantar na saída do pé; quadril com uns 30° de flexão no contato e 10° a 20° de extensão no fim do apoio (Perry e Burnfield, Gait Analysis). Crianças pequenas e pessoas mais lentas fogem desses valores.');
+      h+=refBox('Referências',L,'Referências de laboratório de marcha 3D; por câmera 2D, compare principalmente a mesma pessoa entre sessões.')}
     $('charts').innerHTML=h;
     $('tab').tHead.innerHTML='<tr><th>Medida</th>'+Ls.map(o=>`<th>Perna ${NL[o.l]}</th>`).join('')+'</tr>';
     const rows=[['Ciclos',o=>String(o.n)],['Joelho no contato inicial (°)',o=>fmt(o.s.kneeIC,0)],['Menor flexão do joelho no apoio (°)',o=>fmt(o.s.kneeSt,0)],['Pico do joelho no balanço (°)',o=>fmt(o.s.kneeSw,0)],['Maior dorsiflexão no apoio (°)',o=>fmt(o.s.dfSt,0)],['Tornozelo no meio do balanço (°)',o=>fmt(o.s.dfSw,0)],['Maior extensão do quadril (°)',o=>fmt(o.s.hipExt,0)],['Contato inicial com',o=>o.s.toe>.5?'ponta do pé':'calcanhar'],['Apoio (% do ciclo)',o=>fmt(o.s.stance,0)]];

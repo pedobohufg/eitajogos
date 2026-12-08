@@ -625,8 +625,8 @@ function ref5(idade){if(!idade)return null;if(idade<50)return{m:6.2,txt:'Média 
   const v=idade<70?11.4:idade<80?12.6:14.8;return{m:v,txt:`Média de ${fmt(v,1)} s para ${idade<70?'60 a 69':idade<80?'70 a 79':'80 a 89'} anos (Bohannon 2006). Tempos acima de 12 a 15 s se associam a risco de queda, conforme a população.`}}
 function refScale(val,ref,unit,lowerBetter,max){const W=520,H=78,X0=12,PW=W-24,x=v=>X0+clamp(v/max,0,1)*PW;let g=`<rect x="${X0}" y="30" width="${PW}" height="12" rx="6" fill="${CH.grid}"/>`;
   if(ref.cut!=null)g+=lowerBetter?'':`<rect x="${X0}" y="30" width="${x(ref.cut)-X0}" height="12" rx="6" fill="${CH.s2}" fill-opacity=".35"/><line x1="${x(ref.cut)}" x2="${x(ref.cut)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2"/><text x="${x(ref.cut)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">abaixo da média &lt; ${ref.cut}</text>`;
-  if(ref.m!=null)g+=`<line x1="${x(ref.m)}" x2="${x(ref.m)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2" stroke-dasharray="4 3"/><text x="${x(ref.m)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">média da idade ${fmt(ref.m,1)} ${unit}</text>`;
-  g+=`<circle cx="${x(val)}" cy="36" r="9" fill="${CH.s1}" stroke="#fff" stroke-width="3"/><text x="${x(val)}" y="18" font-size="13" font-weight="700" text-anchor="middle" fill="${CH.ink}">hoje: ${fmt(val,unit==='s'?1:0)} ${unit}</text>`;
+  if(ref.m!=null)g+=`<line x1="${x(ref.m)}" x2="${x(ref.m)}" y1="24" y2="48" stroke="${CH.s2}" stroke-width="2" stroke-dasharray="4 3"/><text x="${x(ref.m)}" y="62" font-size="11" text-anchor="middle" fill="${CH.sub}">média da idade ${fmt(ref.m,unit==='m/s'?2:1)} ${unit}</text>`;
+  g+=`<circle cx="${x(val)}" cy="36" r="9" fill="${CH.s1}" stroke="#fff" stroke-width="3"/><text x="${x(val)}" y="18" font-size="13" font-weight="700" text-anchor="middle" fill="${CH.ink}">hoje: ${fmt(val,unit==='m/s'?2:unit==='s'||unit==='cm'?1:0)} ${unit}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Resultado comparado com a referência para a idade">${g}</svg>`}
 
 /* ===== padrão clínico comum a todos os jogos com câmera: qualidade da captura, comparação com a sessão anterior e impressão do relatório ===== */
@@ -664,6 +664,16 @@ function clinBlock(rec){const old=$('clin');if(old)old.remove();const q=rec.qc,e
 table.evo td,table.evo th{white-space:normal;text-align:left}table.evo caption{text-align:left;font-weight:700;padding:6px 0}table.evo .up{color:#00875a}table.evo .dn{color:#c0392b}.printonly{display:none}
 @media print{body *{visibility:hidden!important}#rep,#rep *{visibility:visible!important}#rep{position:absolute;left:0;top:0;width:100%}#rep .acts,#bConf,#rep select{display:none!important}figure.chart,.kpi,table{break-inside:avoid}.printonly{display:block!important}}`;document.head.appendChild(st)})();
 
+/* ===== referências normativas publicadas, usadas nos relatórios dos jogos com câmera ===== */
+const NORMAS={
+  /* velocidade de marcha confortável, m/s (Bohannon e Andrews, 2011, metanálise) */
+  marcha:{M:[[29,1.36],[39,1.43],[49,1.43],[59,1.43],[69,1.34],[79,1.26],[200,.97]],F:[[29,1.34],[39,1.34],[49,1.39],[59,1.31],[69,1.24],[79,1.13],[200,.94]]},
+  /* apoio num pé só, olhos abertos, melhor de 3 tentativas de até 45 s (Springer et al., 2007) */
+  umPe:{F:[[39,45.1],[49,42.1],[59,40.9],[69,30.4],[79,16.7],[200,10.6]],M:[[39,44.4],[49,41.6],[59,41.5],[69,33.8],[79,25.9],[200,8.7]],T:[[39,44.7],[49,41.9],[59,41.2],[69,32.1],[79,21.5],[200,9.4]]}};
+const FAIXA=a=>a<=29?'até 29':a<=39?'30 a 39':a<=49?'40 a 49':a<=59?'50 a 59':a<=69?'60 a 69':a<=79?'70 a 79':'80 ou mais';
+function normaDe(tab,idade,sexo){if(!idade)return null;const t=tab[sexo]||tab.T||null;if(!t)return null;const r=t.find(q=>idade<=q[0]);return r?r[1]:null}
+function refBox(titulo,linhas,fonte){return fig(titulo,`<ul style="margin:0;padding-left:20px">${linhas.map(l=>`<li>${l}</li>`).join('')}</ul>`,fonte)}
+
 /* ===== EITA! Caixa de Blocos na Câmera: versão virtual do teste de caixa e blocos, com rastreamento das mãos ===== */
 const G={phase:'idle'};
 const NM={E:'esquerda',D:'direita'};
@@ -686,6 +696,7 @@ const GAME={jogo:'Caixa de Blocos',key:'eitaBlocos',track:'hand',
     $('charts').innerHTML=R.map(r=>fig(`Mão ${NM[r.s]}: tempo de cada bloco`,barsChart(r.times.map((t,i)=>({segs:[{v:t,c:r.s==='E'?CH.s1:CH.s2}],tip:`${i+1}º bloco: ${fmt(t,1)} s`})),Math.max(3,Math.ceil(Math.max(1,...r.times))),'segundos',{xl:'bloco'}),`${r.n} blocos em ${fmt(r.dur,0)} s (${fmt(r.pm,0)} por minuto). ${r.drops} caíram antes de passar a divisória.`)).join('');
     const av=(a,k)=>a&&a.length?a.reduce((p,q)=>p+q[k],0)/a.length:null;
     $('charts').innerHTML+=fig('Como cada bloco foi passado',`<div class="scroll"><table class="stack"><thead><tr><th>Mão</th><th>Tempo para pegar (s)</th><th>Tempo de transporte (s)</th><th>Folga sobre a divisória (% da altura dela)</th></tr></thead><tbody>${R.map(r=>`<tr><td>${NM[r.s]}</td><td>${fmt(av(r.det,'pega'),2)}</td><td>${fmt(av(r.det,'transp'),2)}</td><td>${fmt(av(r.det,'alt'),0)}</td></tr>`).join('')}</tbody></table></div>`,'Tempo para pegar = do último bloco solto até pegar o próximo (alcance e preensão). Transporte = de pegar até soltar (levantar, passar e soltar). Folga = quanto o bloco subiu acima da divisória; folga muito grande gasta tempo e energia, folga perto de zero mostra pouca elevação do ombro ou do cotovelo. Compare as duas mãos: se uma demora mais para pegar, o problema é mais de mão; se demora mais no transporte, de ombro e cotovelo.');
+    $('charts').innerHTML+=refBox('Referências da caixa real',['Na caixa e blocos real, adultos saudáveis de 20 a 80 anos passam em média uns 75 a 78 blocos por minuto com cada mão; acima de 60 anos, de 61 a 76 (Mathiowetz et al., 1985).','Depois de AVC, uma mudança de 5,5 blocos ou mais entre sessões passa do erro de medida da caixa real (Chen et al., 2009).','Na caixa real, a mão dominante costuma passar alguns blocos a mais que a outra; diferença grande entre as mãos merece atenção.'],'A versão virtual dá números menores que a caixa real e ainda não tem normas próprias: use estas referências só para entender a ordem de grandeza e acompanhe a diferença entre as mãos e entre sessões.');
     $('tab').tHead.innerHTML='<tr><th>Mão</th><th>Blocos</th><th>Tempo (s)</th><th>Por minuto</th><th>Quedas</th></tr>';$('tab').tBodies[0].innerHTML=R.map(r=>`<tr><td>${NM[r.s]}</td><td>${r.n}</td><td>${fmt(r.dur,0)}</td><td>${fmt(r.pm,0)}</td><td>${r.drops}</td></tr>`).join('');
     const csv='mao;blocos;tempo_s;por_minuto;quedas;pegar_s;transporte_s;folga_pct\n'+R.map(r=>[r.s,r.n,r.dur.toFixed(0),r.pm.toFixed(1),r.drops,(av(r.det,'pega')??0).toFixed(2),(av(r.det,'transp')??0).toFixed(2),(av(r.det,'alt')??0).toFixed(0)].join(';')).join('\n');
     $('bCopy').onclick=async()=>{$('copyMsg').textContent=await hCopy(csv)?'CSV copiado.':'Não foi possível copiar.'};
