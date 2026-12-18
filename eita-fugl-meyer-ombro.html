@@ -170,12 +170,13 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div id="hImp" class="hbox" hidden><label>Cole aqui o backup<textarea id="hImpTxt" rows="4"></textarea></label><div class="acts"><button class="pri" id="hImpOk" type="button">Importar</button><button class="ghost" id="hImpNo" type="button">Cancelar</button></div></div>
       <div id="hConf" class="hbox" hidden><p style="margin:0">Apagar todas as sessões salvas neste aparelho? Isso não pode ser desfeito.</p><div class="acts"><button class="pri" id="hClrOk" type="button">Apagar tudo</button><button class="ghost" id="hClrNo" type="button">Cancelar</button></div></div>
     </section>
-    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Pessoa sentada, sem encostar no encosto, de frente para a câmera, a uns 2 metros, com o tronco e os dois braços à vista. Câmera parada na altura do peito.</li><li>O jogo mede a pessoa parada e depois guia seis tarefas: sinergia flexora, sinergia extensora, mão na lombar, flexão do ombro até 90°, abdução até 90° e flexão de 90° a 180°. Cada tarefa é explicada antes, com contagem.</li><li>No relatório, cada item traz o que a câmera mediu e uma sugestão de 0, 1 ou 2. O terapeuta confere olhando a pessoa, ajusta e salva a pontuação no histórico.</li><li>Retração, rotações do ombro, pronação e supinação não são vistas de frente: ficam para o terapeuta.</li></ol><p class="small"><b>O que dá para confiar:</b> as medidas de abdução e de elevação do braço em 2D. Em estudos, itens proximais do Fugl-Meyer pontuados por câmera de profundidade concordaram bem com o terapeuta, mas a pontuação automática ainda fica abaixo do especialista. Use como apoio, nunca como escore final.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
+    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Pessoa sentada, sem encostar no encosto, de frente para a câmera, a uns 2 metros, com o tronco e os dois braços à vista. Câmera parada na altura do peito.</li><li>O jogo mede a pessoa parada e depois guia seis tarefas: sinergia flexora, sinergia extensora, mão na lombar, flexão do ombro até 90°, abdução até 90° e flexão de 90° a 180°. Cada tarefa é explicada antes, com contagem.</li><li>No relatório, cada item traz o que a câmera mediu e uma sugestão de 0, 1 ou 2. O terapeuta confere olhando a pessoa, ajusta e salva a pontuação no histórico.</li><li>Retração, rotações do ombro, pronação e supinação não são vistas de frente: ficam para o terapeuta.</li></ol><p class="small"><b>O que dá para confiar:</b> as medidas de abdução e de elevação do braço em 2D. Em estudos, itens proximais do Fugl-Meyer pontuados por câmera de profundidade concordaram bem com o terapeuta, mas a pontuação automática ainda fica abaixo do especialista. Use como apoio, nunca como escore final.</p><p class="small"><b>Visual Músculos:</b> os músculos dos braços, do ombro e do tronco aparecem em 3D sobre o corpo e mudam de cor (laranja quando encurtam fazendo força, roxo quando freiam o movimento, amarelo quando seguram parados). Em cada item, acendem os músculos que fazem o movimento pedido: deltoide e manguito rotador para levantar o braço, trapézio e serrátil acima de 90 graus. A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. Fica melhor com a pessoa inteira na imagem, de frente; na primeira vez baixa cerca de 2 MB de modelo.</p><p class="small">Anatomia do visual Músculos: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, licenciado sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC Atribuição 4.0 Internacional</a>. Modificado pelo Lab.EITA/UFG: só alguns músculos e ossos, malha simplificada e presa a um esqueleto para seguir a câmera.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
   </div>
   <form id="cfg" autocomplete="off">
       <h2>Ajustes do exercício</h2>
       <label>Identificação (opcional)<small>Use um código, por exemplo P01. Não coloque nome.</small><input type="text" id="pid" maxlength="24"></label>
       <label>Braço testado<select id="braco"><option value="D">Direito</option><option value="E">Esquerdo</option></select></label>
+      <label>Visual<small>Realidade mista: o vídeo da câmera com o esqueleto e os gráficos ao vivo. Músculos: os músculos dos braços, do ombro e do tronco em 3D sobre o corpo, com as cores de cada fase.</small><select id="ver"><option value="mr">Realidade mista (técnico)</option><option value="musc">Músculos (anatomia)</option></select></label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="rosto"> Borrar o rosto no vídeo</label></div>
       <label>Rastreamento<select id="modelo"><option value="lite">Leve (celular)</option><option value="full">Completo (computador)</option></select></label><label class="chk"><input type="checkbox" id="voz" checked> Instruções faladas</label>
@@ -693,10 +694,10 @@ const ITENS=[
  {g:'III. Combinando sinergias',n:'Mão na coluna lombar',t:'lombar',cam:'lomb'},{g:'III. Combinando sinergias',n:'Flexão do ombro de 0° a 90°',t:'flex90',cam:'f90'},
  {g:'IV. Pouca ou nenhuma sinergia',n:'Abdução do ombro de 0° a 90°',t:'abd90',cam:'a90'},{g:'IV. Pouca ou nenhuma sinergia',n:'Flexão do ombro de 90° a 180°',t:'flex180',cam:'f180'}];
 const GAME={qcIdx:[11,12,13,14,15,16,23,24],jogo:'Fugl-Meyer de Ombro',key:'eitaFugl',track:'pose',
-  ids:['braco','hud','rosto','modelo','voz','som','pid'],
+  ids:['braco','ver','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: o boneco faz cada tarefa sozinho, com o braço testado um pouco limitado.',
   outs(){},
-  readCfg(){return{braco:$('braco').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{braco:$('braco').value,ver:$('ver').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){Object.assign(G,{cfg,phase:'setup',okT:0,t:0,ti:0,res:{},cal:null,acc:[],tr:null,hist:[]});DEMO.rest=false;DEMO.both=false;DEMO.side=cfg.braco;DEMO.standTarget=0;DEMO.stand=0;STYLE='hud';
     say('Fugl-Meyer de ombro. Sente-se de frente para a câmera, sem encostar no encosto, com o tronco e os braços à vista.')},
   key_(){return false},
@@ -738,7 +739,7 @@ function demoDrive(now){if(CAM.src!=='demo')return;const k=TASKS[G.ti]&&TASKS[G.
   if(k==='lombar'&&G.phase==='do'&&f>.8&&CAM.P){}}
 function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(W,H),U=Math.min(W,H)/100,T0=60*(W/(cvs.clientWidth||W));hudBackground(x,cv,W,H,{rosto:G.cfg&&G.cfg.rosto});
   if(!running){hPanel(x,W/2-U*40,H*.28,U*80,U*30,'',U);hBig(x,'Fugl-Meyer de Ombro',W/2,H*.28+U*10,U*6.5,HUDC.cy);hText(x,'Itens de ombro e cotovelo pré-preenchidos pela câmera, para o terapeuta confirmar',W/2,H*.28+U*19,{a:'center',s:Math.round(U*2.6)});hText(x,'Ligue a câmera ou use “Testar sem câmera”.',W/2,H*.28+U*25,{a:'center',s:Math.round(U*2.4),c:'#8FB8C8',glow:false});return}
-  demoDrive(now);const I=SIDE[G.cfg.braco];hSkeleton(x,cv,{U,hi:[I.sh,I.el,I.wr]});const b=CAM.P?pts():null,t=TASKS[G.ti];
+  demoDrive(now);const I=SIDE[G.cfg.braco];muscOu(x,W,H,cv,dt,U,T0,()=>hSkeleton(x,cv,{U,hi:[I.sh,I.el,I.wr]}));const b=CAM.P?pts():null,t=TASKS[G.ti];
   if(G.phase==='setup'){const items=[{n:'Os dois ombros e o quadril',ok:!!b&&!!b.ohip},{n:'Braço testado inteiro',ok:!!b},{n:'De frente para a câmera',ok:!!b&&Math.abs(b.sh.x-b.osh.x)>CAM.vw*.08}];G.okT=items.every(i=>i.ok)?G.okT+dt:0;hChecklist(x,U*2,T0,U,'Arrume a câmera',items,W);
     if(!CAM.P)hBanner(x,W,H-U*16,U,'Ninguém na imagem','Sentado de frente para a câmera, a uns 2 metros, com o tronco e os braços à vista.');
     if(G.okT>1.2){G.phase='calib';G.t=0;G.acc=[];say('Fique parado, com os braços relaxados ao lado do corpo.')}$('cEstado').textContent='Arrumando a câmera';return}
@@ -767,8 +768,17 @@ function finishTask(){const t=TASKS[G.ti],M=G.tr.max;let r;
   G.res[t.k]=r;sndHit();G.msg=`${t.nome}: ${measTxt(t.k,r)}.`;say(t.nome+' registrada.');G.ti++;G.phase='rest';G.t=0;$('cAcertos').textContent='Tarefas '+G.ti}
 function hudFM(x,W,H,U,T0,m,b,cv){const S=toScr({x:b.sh.x/CAM.vw,y:b.sh.y/CAM.vh},cv),E=toScr({x:b.el.x/CAM.vw,y:b.el.y/CAM.vh},cv),k=TASKS[G.ti].k;
   const a0=Math.PI/2,a1=Math.atan2(E.y-S.y,E.x-S.x);hArc(x,S,U*8,a0,a1,`${Math.round(k==='flex180'||k==='flex90'?m.elev:m.abd)}°`,HUDC.cy,U,null);
-  if(G.cfg.hud==='simples')return;const pw=Math.min(W*.24,U*34),rx=G.cfg.braco==='D'?U*2:W-pw-U*2,py=T0+U*14,M=G.tr.max;hPanel(x,rx,py,pw,U*26,'Máximo nesta tarefa',U);
+  if(G.cfg.hud==='simples'||G.cfg.ver==='musc')return;const pw=Math.min(W*.24,U*34),rx=G.cfg.braco==='D'?U*2:W-pw-U*2,py=T0+U*14,M=G.tr.max;hPanel(x,rx,py,pw,U*26,'Máximo nesta tarefa',U);
   [['Abdução',M.abd],['Elevação do braço',M.elev],['Cotovelo (180° = esticado)',k==='flexora'?180-(M.elbF||0):M.elbExt]].forEach(([n,v],i)=>hStat(x,rx+U*2,py+U*6.5+i*U*6.3,n,v==null||v<-1e8?'–':Math.round(v)+'°',U,null,pw-U*4))}
+
+/* ===== visual Músculos: anatomia em 3D sobre o corpo (modelos/musculos.mjs; BodyParts3D, © DBCLS, CC BY 4.0) =====
+   A fase vem da própria pose (braço subindo, descendo ou parado no alto, cotovelo dobrando ou esticando); é ilustração, não medida. */
+const MUSC={st:'off',M:null},MUSC_GRUPOS=['deltoide','manguito','trapezio','serratil','peitoral','biceps','triceps','braquiorradial','extensores','flexores'];
+function muscInit(){if(MUSC.st!=='off')return;MUSC.st='carregando';import('./modelos/musculos.mjs').then(m=>m.carregarMusculos()).then(M=>{MUSC.M=M;MUSC.st='pronto'}).catch(e=>{MUSC.st='erro';console.error(e)})}
+/* no visual Músculos, desenha os músculos no lugar do esqueleto e, depois de arrumar a câmera, o painel à direita */
+function muscOu(x,W,H,cv,dt,U,T0,esqueleto){if(!G.cfg||G.cfg.ver!=='musc'){esqueleto();return}if(MUSC.st==='off')muscInit();
+  if(MUSC.st==='pronto'&&MUSC.M.desenhar(x,W,H,CAM.P,p=>toScr(p,cv),dt,{automatico:true,z:CAM.raw&&CAM.raw.map(p=>p.z),largura:cv.w})){if(G.phase!=='setup'){const w=Math.min(W*.26,U*40);MUSC.M.legenda(x,W-w-U*2,T0+U*14,w,U,{hPanel,hText,HUDC},MUSC.M.titulo||'',{porLado:true,grupos:MUSC_GRUPOS})}return}
+  esqueleto();if(MUSC.st!=='pronto')hText(x,MUSC.st==='erro'?'Não consegui carregar a anatomia: mostrando o esqueleto':'Carregando a anatomia…',W/2,H-U*3,{a:'center',s:Math.round(U*2.2),c:MUSC.st==='erro'?HUDC.am:HUDC.cy})}
 
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */

@@ -181,7 +181,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
         <li>Pare na hora se houver dor no peito, tontura, falta de ar ou dor forte. No fim, registre o cansaço de 0 a 10 no relatório.</li>
       </ol>
       <p class="small"><b>O que dá para confiar:</b> contagem e tempos de sentar e levantar, que em estudos com vídeo concordaram muito bem com o laboratório. Ainda assim, nas primeiras sessões compare com o cronômetro. Não use o jogo para avaliar risco de queda sozinho.</p>
-      <p class="small"><b>Visual Músculos:</b> os músculos da perna, do quadril e do tronco aparecem em 3D sobre o corpo e mudam de cor em cada fase (laranja ao levantar, roxo ao sentar devagar, amarelo parado em pé). A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. Fica melhor com a câmera de lado; de frente, a pose segue a altura do quadril. Na primeira vez baixa cerca de 1 MB de modelo.</p>
+      <p class="small"><b>Visual Músculos:</b> os músculos da perna, do quadril e do tronco aparecem em 3D sobre o corpo e mudam de cor em cada fase (laranja ao levantar, roxo ao sentar devagar, amarelo parado em pé). A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. Fica melhor com a câmera de lado; de frente, a pose segue a altura do quadril. Na primeira vez baixa cerca de 2 MB de modelo.</p>
       <p class="small">Anatomia do visual Músculos: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, licenciado sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC Atribuição 4.0 Internacional</a>. Modificado pelo Lab.EITA/UFG: só alguns músculos e ossos, malha simplificada e presa a um esqueleto para seguir a câmera.</p>
       <p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p>
     </section>
@@ -861,7 +861,7 @@ function muscFase(dt){const p=G.p,tr=MUSC.M.ang.D.T.fl;if(p==null||G.ys==null||G
 function muscDraw(x,W,H,cv,dt){if(MUSC.st==='off')muscInit();if(MUSC.st!=='pronto')return false;const M=MUSC.M;muscFase(dt);
   const md=MUSC_FASE[MUSC.fase][1],alvo=MUSC_ALVO[MUSC.fase],mapa={};for(const g in alvo)mapa[g]=[alvo[g],md==='mix'?(MUSC_PREP[g]||'iso'):md];M.alvo('D',mapa);M.alvo('E',mapa);
   /* de frente não dá para ver o tronco inclinar: segue a altura do quadril, como no movimento típico */
-  return M.desenhar(x,W,H,CAM.P,p=>toScr(p,cv),dt,{ajustar:(ang,vista)=>{if(vista!=='frente'||G.p==null)return;const pr=clamp(G.p,0,1),fl=8*(1-pr)+2*pr+30*Math.sin(Math.PI*clamp(pr*1.3,0,1));ang.D.T.fl=ang.E.T.fl=fl}})}
+  return M.desenhar(x,W,H,CAM.P,p=>toScr(p,cv),dt,{z:CAM.raw&&CAM.raw.map(p=>p.z),largura:cv.w,ajustar:(ang,vista)=>{if(vista!=='frente'||G.p==null)return;const pr=clamp(G.p,0,1),fl=8*(1-pr)+2*pr+30*Math.sin(Math.PI*clamp(pr*1.3,0,1));ang.D.T.fl=ang.E.T.fl=fl}})}
 function muscLegenda(x,X,Y,w,U){return MUSC.M.legenda(x,X,Y,w,U,{hPanel,hText,HUDC},MUSC_FASE[MUSC.fase][0])}
 
 async function hCopy0(){}

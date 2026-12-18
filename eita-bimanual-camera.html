@@ -170,13 +170,14 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div id="hImp" class="hbox" hidden><label>Cole aqui o backup<textarea id="hImpTxt" rows="4"></textarea></label><div class="acts"><button class="pri" id="hImpOk" type="button">Importar</button><button class="ghost" id="hImpNo" type="button">Cancelar</button></div></div>
       <div id="hConf" class="hbox" hidden><p style="margin:0">Apagar todas as sessões salvas neste aparelho? Isso não pode ser desfeito.</p><div class="acts"><button class="pri" id="hClrOk" type="button">Apagar tudo</button><button class="ghost" id="hClrNo" type="button">Cancelar</button></div></div>
     </section>
-    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Fique de frente para a câmera, sentado ou em pé, a uns 2 m. As mãos levantadas precisam aparecer.</li><li><b>Treino:</b> as duas mãos seguram uma bandeja com uma bola; leve a bandeja até a faixa de altura e segure nivelada.</li><li><b>Avaliação:</b> 5 vezes, levante os dois braços juntos pelos lados, o mais alto possível. O relatório traz a elevação de cada lado, a assimetria e o atraso entre os lados.</li></ol><p class="small"><b>O que dá para confiar:</b> inclinação da bandeja, contagem e a diferença entre os lados no mesmo paciente. Os ângulos são estimados pela imagem plana.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
+    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Fique de frente para a câmera, sentado ou em pé, a uns 2 m. As mãos levantadas precisam aparecer.</li><li><b>Treino:</b> as duas mãos seguram uma bandeja com uma bola; leve a bandeja até a faixa de altura e segure nivelada.</li><li><b>Avaliação:</b> 5 vezes, levante os dois braços juntos pelos lados, o mais alto possível. O relatório traz a elevação de cada lado, a assimetria e o atraso entre os lados.</li></ol><p class="small"><b>O que dá para confiar:</b> inclinação da bandeja, contagem e a diferença entre os lados no mesmo paciente. Os ângulos são estimados pela imagem plana.</p><p class="small"><b>Visual Músculos:</b> os músculos dos braços, do ombro e do tronco aparecem em 3D sobre o corpo e mudam de cor (laranja quando encurtam fazendo força, roxo quando freiam o movimento, amarelo quando seguram parados). Cada braço tem a sua barra no painel: dá para ver se um lado trabalha mais que o outro. A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. Fica melhor com a pessoa inteira na imagem, de frente; na primeira vez baixa cerca de 2 MB de modelo.</p><p class="small">Anatomia do visual Músculos: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, licenciado sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC Atribuição 4.0 Internacional</a>. Modificado pelo Lab.EITA/UFG: só alguns músculos e ossos, malha simplificada e presa a um esqueleto para seguir a câmera.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
   </div>
   <form id="cfg" autocomplete="off">
       <h2>Ajustes do exercício</h2>
       <label>Identificação (opcional)<small>Use um código, por exemplo P01. Não coloque nome.</small><input type="text" id="pid" maxlength="24"></label>
       <label>Modo<select id="modo"><option value="treino">Treino: bandeja nivelada</option><option value="avaliacao">Avaliação: elevação dos dois braços (5 vezes)</option></select></label>
       <div class="two"><label id="durBox">Duração<select id="dur"><option value="60">1 min</option><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label><label id="tolBox">Tolerância da inclinação<select id="tol"><option value="5">5°</option><option value="8" selected>8°</option><option value="12">12°</option></select></label></div>
+      <label>Visual<small>Realidade mista: o vídeo da câmera com o esqueleto e os gráficos ao vivo. Músculos: os músculos dos braços, do ombro e do tronco em 3D sobre o corpo, com as cores de cada fase.</small><select id="ver"><option value="mr">Realidade mista (técnico)</option><option value="musc">Músculos (anatomia)</option></select></label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="rosto"> Borrar o rosto no vídeo</label></div>
       <label>Rastreamento<select id="modelo"><option value="lite">Leve (celular)</option><option value="full">Completo (computador)</option></select></label><label class="chk"><input type="checkbox" id="voz" checked> Instruções faladas</label>
@@ -677,10 +678,10 @@ function refBox(titulo,linhas,fonte){return fig(titulo,`<ul style="margin:0;padd
 const G={phase:'idle'};
 const sp=p=>({x:p.x*CAM.vw,y:p.y*CAM.vh,v:p.v});
 const GAME={qcIdx:[11,12,13,14,15,16,23,24],jogo:'Bimanual na Câmera',key:'eitaBimanualCam',track:'pose',
-  ids:['modo','dur','tol','hud','rosto','modelo','voz','som','pid'],
+  ids:['modo','dur','tol','ver','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: mova o mouse para levar a bandeja. A tecla C inclina a bandeja.',
   outs(){const av=$('modo').value==='avaliacao';$('durBox').hidden=av;$('tolBox').hidden=av},
-  readCfg(){return{modo:$('modo').value,dur:+$('dur').value,tol:+$('tol').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{modo:$('modo').value,dur:+$('dur').value,tol:+$('tol').value,ver:$('ver').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){Object.assign(G,{cfg,phase:'setup',okT:0,t:0,hist:[],rows:[],reps:[],playT:0,levelT:0,tiltSum:0,tiltN:0,asym:0,tgt:null,ball:0,bv:0,bp:0,drop:0,drops:0,rep:null,S:0});DEMO.side='A';DEMO.rest=false;DEMO.both=true;STYLE='hud';
     say(cfg.modo==='avaliacao'?'Elevação dos dois braços. Fique de frente para a câmera.':'Segure a bandeja com as duas mãos e leve até as marcas, sem deixar a bola cair.')},
   key_(e,down){if(e.key==='c'||e.key==='C'){DEMO.tilt=down?.06:0;return true}return false},
@@ -705,7 +706,7 @@ const ALT=[['ombro',0],['peito',.55],['cabeça',-.9],['cintura',1.3]];
 function newTgt(now){const k=G.rows.length%ALT.length;G.tgt={alt:ALT[k][0],off:ALT[k][1],t0:now,hold:0,tilts:[]}}
 function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(W,H),U=Math.min(W,H)/100,T0=60*(W/(cvs.clientWidth||W));hudBackground(x,cv,W,H,{rosto:G.cfg&&G.cfg.rosto});
   if(!running){hPanel(x,W/2-U*40,H*.28,U*80,U*30,'',U);hBig(x,'Bimanual na Câmera',W/2,H*.28+U*10,U*6.5,HUDC.cy);hText(x,'Os dois braços juntos: bandeja e elevação simultânea',W/2,H*.28+U*19,{a:'center',s:Math.round(U*3)});hText(x,'Ligue a câmera ou use “Testar sem câmera”.',W/2,H*.28+U*25,{a:'center',s:Math.round(U*2.4),c:'#8FB8C8',glow:false});return}
-  hSkeleton(x,cv,{U,hi:[11,12,13,14,15,16]});
+  muscOu(x,W,H,cv,dt,U,T0,()=>hSkeleton(x,cv,{U,hi:[11,12,13,14,15,16]}));
   if(G.phase==='setup'){const items=[{n:'Ombros',ok:vis(11)&&vis(12)},{n:'Os dois braços',ok:vis(13)&&vis(14)&&vis(15,.4)&&vis(16,.4)},{n:'Espaço acima da cabeça',ok:vis(0)&&L(0).y>.18,msg:vis(0)&&L(0).y<=.18?'Afaste-se: as mãos levantadas precisam aparecer':''}];
     const ok=items.every(i=>i.ok);G.okT=ok?G.okT+dt:0;hChecklist(x,U*2,T0,U,'Arrume a posição',items,W);if(!CAM.P)hBanner(x,W,H-U*16,U,'Ninguém na imagem','Fique de frente para a câmera, sentado ou de pé.');
     if(G.okT>1){G.S=dist(sp(L(11)),sp(L(12)));if(G.cfg.modo==='avaliacao'){G.phase='rest';G.t=0;say('Braços para baixo. Quando eu disser já, levante os dois braços juntos, pelos lados, o mais alto que conseguir.')}else{G.phase='play';G.playT=0;newTgt(now);sndGo()}}
@@ -739,7 +740,7 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
   if(G.tgt.hold>=1.2){const tt=G.tgt.tilts;G.rows.push({alt:G.tgt.alt,t:(now-G.tgt.t0)/1000,incl:tt.reduce((p,q)=>p+q,0)/tt.length});sndHit();burst(mx,my,HUDC.ok,20);popUp('+1',mx,my-U*8,'#FFD23F');newTgt(now)}
   if(G.playT>=G.cfg.dur){G.phase='end';say(`Muito bem! ${G.rows.length} marcas.`);setTimeout(()=>finish(false),900)}
   const aid=G.cfg.hud!=='esmaecer'||Math.floor(G.playT/30)%2===0;hPanel(x,W/2-U*14,T0,U*28,U*11,'',U);hBig(x,String(G.rows.length),W/2-U*4,T0+U*6,U*7,HUDC.cy);hText(x,'MARCAS',W/2+U*6,T0+U*6.6,{a:'center',s:Math.round(U*2),c:'#8FB8C8',glow:false});
-  if(aid&&G.cfg.hud!=='simples'){const pw=Math.min(W*.24,U*36);hPanel(x,U*2,T0+U*13,pw,U*22,'Inclinação da bandeja',U);hSpark(x,U*3.5,T0+U*19,pw-U*3,U*12.5,G.hist,-30,30,{span:12,c:HUDC.am,lines:[{v:G.cfg.tol,c:HUDC.ok,l:'+'+G.cfg.tol+'°'},{v:-G.cfg.tol,c:HUDC.ok,l:'-'+G.cfg.tol+'°'},{v:0,c:'rgba(143,184,200,.5)'}]});
+  if(aid&&G.cfg.hud!=='simples'&&G.cfg.ver!=='musc'){const pw=Math.min(W*.24,U*36);hPanel(x,U*2,T0+U*13,pw,U*22,'Inclinação da bandeja',U);hSpark(x,U*3.5,T0+U*19,pw-U*3,U*12.5,G.hist,-30,30,{span:12,c:HUDC.am,lines:[{v:G.cfg.tol,c:HUDC.ok,l:'+'+G.cfg.tol+'°'},{v:-G.cfg.tol,c:HUDC.ok,l:'-'+G.cfg.tol+'°'},{v:0,c:'rgba(143,184,200,.5)'}]});
     const rx=W-pw-U*2;hPanel(x,rx,T0+U*13,pw,U*28,'Sessão',U);[['Quedas da bola',String(G.drops||0)],['Nivelada',fmt(G.levelT/Math.max(.1,G.playT)*100,0)+'% do tempo'],['Inclinação média',fmt(G.tiltSum/Math.max(1,G.tiltN),1)+'°'],['Quadros por segundo',String(Math.round(CAM.fps))]].forEach(([k,v],i)=>hStat(x,rx+U*2,T0+U*19.5+i*U*6.3,k,v,U,null,pw-U*4))}
   $('cEstado').textContent=lev?'Nivelada':'Inclinada';chips();drawFX(x,dt);drawPops(x,dt,U)}
 /* sincronia pela correlação cruzada das duas curvas de elevação: atraso de melhor encaixe, quanto se parecem (r) e pico de velocidade de cada lado */
@@ -757,6 +758,15 @@ function avaliacao(x,W,H,U,T0,cv,now,dt){const e={E:elev('E'),D:elev('D')};
   const pw=Math.min(W*.24,U*36),rx=W-pw-U*2,R=G.reps;hPanel(x,rx,T0+U*13,pw,U*22,'Simetria',U);[['Diferença média',R.length?fmt(R.reduce((a,r)=>a+Math.abs(r.E-r.D),0)/R.length,0)+'°':'–'],['Assimetria',R.length?fmt(R.reduce((a,r)=>a+r.si,0)/R.length,0)+'%':'–'],['Atraso',R.length?fmt(R.reduce((a,r)=>a+Math.abs(r.lag),0)/R.length*1000,0)+' ms':'–']].forEach(([k,v],i)=>hStat(x,rx+U*2,T0+U*19.5+i*U*6.3,k,v,U,null,pw-U*4));
   $('cEstado').textContent='Avaliação';$('cAcertos').textContent='Repetições '+R.length;drawFX(x,dt);drawPops(x,dt,U)}
 function chips(){$('cAcertos').textContent='Marcas '+G.rows.length;$('cTempo').textContent=G.phase==='play'?'Tempo '+Math.floor(Math.max(0,G.cfg.dur-G.playT)/60)+':'+String(Math.floor(Math.max(0,G.cfg.dur-G.playT)%60)).padStart(2,'0'):'Tempo –'}
+
+/* ===== visual Músculos: anatomia em 3D sobre o corpo (modelos/musculos.mjs; BodyParts3D, © DBCLS, CC BY 4.0) =====
+   A fase vem da própria pose (braço subindo, descendo ou parado no alto, cotovelo dobrando ou esticando); é ilustração, não medida. */
+const MUSC={st:'off',M:null},MUSC_GRUPOS=['deltoide','manguito','trapezio','serratil','peitoral','biceps','triceps','braquiorradial','extensores','flexores'];
+function muscInit(){if(MUSC.st!=='off')return;MUSC.st='carregando';import('./modelos/musculos.mjs').then(m=>m.carregarMusculos()).then(M=>{MUSC.M=M;MUSC.st='pronto'}).catch(e=>{MUSC.st='erro';console.error(e)})}
+/* no visual Músculos, desenha os músculos no lugar do esqueleto e, depois de arrumar a câmera, o painel à direita */
+function muscOu(x,W,H,cv,dt,U,T0,esqueleto){if(!G.cfg||G.cfg.ver!=='musc'){esqueleto();return}if(MUSC.st==='off')muscInit();
+  if(MUSC.st==='pronto'&&MUSC.M.desenhar(x,W,H,CAM.P,p=>toScr(p,cv),dt,{automatico:true,z:CAM.raw&&CAM.raw.map(p=>p.z),largura:cv.w})){if(G.phase!=='setup'){const w=Math.min(W*.26,U*40);MUSC.M.legenda(x,W-w-U*2,T0+U*14,w,U,{hPanel,hText,HUDC},MUSC.M.titulo||'',{porLado:true,grupos:MUSC_GRUPOS})}return}
+  esqueleto();if(MUSC.st!=='pronto')hText(x,MUSC.st==='erro'?'Não consegui carregar a anatomia: mostrando o esqueleto':'Carregando a anatomia…',W/2,H-U*3,{a:'center',s:Math.round(U*2.2),c:MUSC.st==='erro'?HUDC.am:HUDC.cy})}
 
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */

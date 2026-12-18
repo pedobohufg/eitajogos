@@ -180,7 +180,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
         <li>No fim, o relatório aparece aqui e a sessão entra no histórico do paciente.</li>
       </ol>
       <p class="small"><b>O que dá para confiar:</b> número de frutas, tempos e o alcance comparado com as sessões anteriores do mesmo paciente. O ângulo do braço é estimado pela imagem plana e serve para acompanhar a evolução, não para substituir o goniômetro. A câmera mede pior o movimento para a frente (em direção a ela) do que para o lado e para cima.</p>
-      <p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p>
+      <p class="small"><b>Visual Músculos:</b> os músculos dos braços, do ombro e do tronco aparecem em 3D sobre o corpo e mudam de cor (laranja quando encurtam fazendo força, roxo quando freiam o movimento, amarelo quando seguram parados). Ao levantar o braço para colher, acendem o deltoide, o manguito rotador e, acima do ombro, o trapézio e o serrátil; ao baixar devagar, os mesmos ficam roxos, freando. A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. Fica melhor com a pessoa inteira na imagem, de frente; na primeira vez baixa cerca de 2 MB de modelo.</p><p class="small">Anatomia do visual Músculos: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, licenciado sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC Atribuição 4.0 Internacional</a>. Modificado pelo Lab.EITA/UFG: só alguns músculos e ossos, malha simplificada e presa a um esqueleto para seguir a câmera.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p>
     </section>
   </div>
   <form id="cfg" autocomplete="off">
@@ -194,7 +194,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div class="two"><label>Limite por fruta<select id="limite"><option value="8">8 s</option><option value="12" selected>12 s</option><option value="20">20 s</option></select></label>
       <label>Duração<select id="dur"><option value="60">1 min</option><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label></div>
       <label>Compensação do tronco<small>O jogo percebe quando o tronco inclina, vai para a frente ou o ombro sobe para alcançar.</small><select id="comp"><option value="avisar">Só avisar</option><option value="nao">Avisar e não contar a fruta</option></select></label>
-      <label>Visual<small>Realidade mista: o vídeo da câmera com o esqueleto, os ângulos e os gráficos ao vivo. Cartoon: o paciente vira um boneco num cenário de jogo, sem o vídeo.</small><select id="ver"><option value="mr">Realidade mista (técnico)</option><option value="boneco">Cartoon</option></select></label>
+      <label>Visual<small>Realidade mista: o vídeo da câmera com o esqueleto, os ângulos e os gráficos ao vivo. Cartoon: o paciente vira um boneco num cenário de jogo, sem o vídeo. Músculos: os músculos dos braços, do ombro e do tronco em 3D sobre o corpo, com as cores de cada fase.</small><select id="ver"><option value="mr">Realidade mista (técnico)</option><option value="boneco">Cartoon</option><option value="musc">Músculos (anatomia)</option></select></label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="rosto"> Borrar o rosto no vídeo</label></div>
       <div class="two"><label>Cabelo do boneco<select id="cabelo"><option value="curto">Curto</option><option value="cacheado">Cacheado</option><option value="coque">Coque</option></select></label><label>Tom de pele do boneco<select id="pele"><option value="clara">Clara</option><option value="media" selected>Média</option><option value="morena">Morena</option><option value="escura">Escura</option><option value="preta">Preta</option></select></label></div>
@@ -767,7 +767,7 @@ function compCheck(now){const T=trunk(),c=G.calib;let msg=null;G.lean=T.hipAng!=
 function chips(){$('cAcertos').textContent='Frutas '+G.hits;const rem=G.phase==='play'?Math.max(0,G.cfg.dur-G.playT):null;$('cTempo').textContent=rem==null?'Tempo –':'Tempo '+Math.floor(rem/60)+':'+String(Math.floor(rem%60)).padStart(2,'0')}
 
 function frame(x,W,H,dt,now,running){G.W=W;G.H=H;if(G.phase==='play'&&G.tg&&CAM.raw&&CAM.raw!==G.lastRaw){G.lastRaw=CAM.raw;const r=CAM.raw[WR[G.tg.s]];if(r){(G.tg.tr||(G.tg.tr=[])).push({t:now/1000,x:r.x*CAM.vw,y:r.y*CAM.vh})}}TOON.t=now/1000;const cv=G.cv=cover(W,H),U=Math.min(W,H)/100,T0=60*(W/(cvs.clientWidth||W)),lw=Math.max(2.5,U*.55);
-  STYLE=running&&G.cfg&&G.cfg.ver==='mr'?'hud':'toon';const hud=STYLE==='hud',aid=hud&&hudOn();
+  STYLE=running&&G.cfg&&(G.cfg.ver==='mr'||G.cfg.ver==='musc')?'hud':'toon';const hud=STYLE==='hud',aid=hud&&hudOn();
   if(hud)hudBackground(x,cv,W,H,{rosto:G.cfg.rosto});else pomar(x,W,H,now/1000);
   if(!running){const w=Math.min(W*.8,U*120),h=U*42,X=(W-w)/2,Y=H*.18;tPanel(x,X,Y,w,h,{lw:lw*1.3});
     tText(x,'Alcance na Câmera',W/2,Y+U*9,{s:Math.round(U*7.5),c:'#FFD23F',sw:U*1.6});
@@ -775,7 +775,7 @@ function frame(x,W,H,dt,now,running){G.W=W;G.H=H;if(G.phase==='play'&&G.tg&&CAM.
     FRUTAS.forEach((fr,i)=>drawFruit(x,W/2+(i-2)*U*10,Y+U*31+Math.sin(now/400+i)*U*1.2,U*3.6,fr,1,lw));
     tText(x,'Toque em “Ligar a câmera” ou “Testar sem câmera”.',W/2,Y+h+U*5,{s:Math.round(U*3),w:700});return}
   const hiArm=G.tg?[SH[G.tg.s],EL[G.tg.s],WR[G.tg.s],IX[G.tg.s]]:sides().flatMap(s=>[SH[s],EL[s],WR[s],IX[s]]);
-  if(hud){if(aid||G.phase!=='play')hSkeleton(x,cv,{U,hi:hiArm,bad:G.comp?[11,12,23,24]:[]})}else toonFromPose(x,cv,{pele:G.cfg.pele,cabelo:G.cfg.cabelo,hi:hiArm});
+  if(hud){muscOu(x,W,H,cv,dt,U,T0,()=>{if(aid||G.phase!=='play')hSkeleton(x,cv,{U,hi:hiArm,bad:G.comp?[11,12,23,24]:[]})})}else toonFromPose(x,cv,{pele:G.cfg.pele,cabelo:G.cfg.cabelo,hi:hiArm});
   const P=CAM.P;
   if(G.phase==='setup'){const items=checkFrame(),ok=items.every(i=>i.ok);G.okT=ok?G.okT+dt:0;checklist(x,U*2,T0,U,lw,'Arrume a posição',items,W);
     if(!CAM.P)banner(x,W,H-U*15,U,lw,'Não estou vendo ninguém','Sente-se de frente para a câmera, a uns 1,5 metro.');
@@ -842,7 +842,7 @@ function hudAlcance(x,W,H,U,T0,cv,now,aid){const lvl=G.cfg.hud,s=G.tg?G.tg.s:sid
   /* placar central */
   fade(W/2-U*13,T0,U*26,U*11);hPanel(x,W/2-U*13,T0,U*26,U*11,'',U);hBig(x,String(G.hits).padStart(2,'0'),W/2-U*3,T0+U*5.8,U*7,HUDC.cy);hText(x,'/ '+G.n,W/2+U*4.5,T0+U*7.6,{s:Math.round(U*3),c:'#8FB8C8',glow:false});
   hText(x,'ALVOS',W/2+U*4.5,T0+U*3.6,{s:Math.round(U*1.8),c:'#8FB8C8',glow:false});
-  x.globalAlpha=1;if(lvl==='simples')return;
+  x.globalAlpha=1;if(lvl==='simples'||G.cfg.ver==='musc')return;
   const pw=Math.min(W*.22,U*34),ph=U*22;fade(U*2,T0+U*13,pw,ph+U*11.5);
   /* elevação ao vivo */
   hPanel(x,U*2,T0+U*13,pw,ph,'Elevação (2D)',U);hSpark(x,U*3.5,T0+U*19,pw-U*3,ph-U*9.5,G.elevHist,0,180,{span:20,c:HUDC.am,lines:[{v:G.maxElev,c:HUDC.ok,l:'recorde '+Math.round(G.maxElev)+'°'},{v:90,c:'rgba(143,184,200,.5)',l:'90°'}]});
@@ -860,6 +860,15 @@ function hudAlcance(x,W,H,U,T0,cv,now,aid){const lvl=G.cfg.hud,s=G.tg?G.tg.s:sid
   /* tempo por alvo */
   x.globalAlpha=1;const bw=Math.min(W*.4,U*56),by=H-U*13;fade(W/2-bw/2,by,bw,U*11.5);hPanel(x,W/2-bw/2,by,bw,U*11.5,'Tempo por alvo',U);
   hBars(x,W/2-bw/2+U*2,by+U*5,bw-U*4,U*5.2,G.rows.slice(-14).map(r=>({v:r.ok?r.t:G.cfg.limite/1000,ok:r.ok,c:r.ok?HUDC.cy:'#8FB8C8'})),{n:14,max:G.cfg.limite/1000});x.globalAlpha=1}
+
+/* ===== visual Músculos: anatomia em 3D sobre o corpo (modelos/musculos.mjs; BodyParts3D, © DBCLS, CC BY 4.0) =====
+   A fase vem da própria pose (braço subindo, descendo ou parado no alto, cotovelo dobrando ou esticando); é ilustração, não medida. */
+const MUSC={st:'off',M:null},MUSC_GRUPOS=['deltoide','manguito','trapezio','serratil','peitoral','biceps','triceps','braquiorradial','extensores','flexores'];
+function muscInit(){if(MUSC.st!=='off')return;MUSC.st='carregando';import('./modelos/musculos.mjs').then(m=>m.carregarMusculos()).then(M=>{MUSC.M=M;MUSC.st='pronto'}).catch(e=>{MUSC.st='erro';console.error(e)})}
+/* no visual Músculos, desenha os músculos no lugar do esqueleto e, depois de arrumar a câmera, o painel à direita */
+function muscOu(x,W,H,cv,dt,U,T0,esqueleto){if(!G.cfg||G.cfg.ver!=='musc'){esqueleto();return}if(MUSC.st==='off')muscInit();
+  if(MUSC.st==='pronto'&&MUSC.M.desenhar(x,W,H,CAM.P,p=>toScr(p,cv),dt,{automatico:true,z:CAM.raw&&CAM.raw.map(p=>p.z),largura:cv.w})){if(G.phase!=='setup'){const w=Math.min(W*.26,U*40);MUSC.M.legenda(x,W-w-U*2,T0+U*14,w,U,{hPanel,hText,HUDC},MUSC.M.titulo||'',{porLado:true,grupos:MUSC_GRUPOS})}return}
+  esqueleto();if(MUSC.st!=='pronto')hText(x,MUSC.st==='erro'?'Não consegui carregar a anatomia: mostrando o esqueleto':'Carregando a anatomia…',W/2,H-U*3,{a:'center',s:Math.round(U*2.2),c:MUSC.st==='erro'?HUDC.am:HUDC.cy})}
 
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */

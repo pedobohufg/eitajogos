@@ -20,15 +20,20 @@
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const MODELO_URL = new URL('./musculos-bp3d.json', import.meta.url).href;
 
-export const NOMES = { gmax: 'Glúteo máximo', gmed: 'Glúteo médio', iliopsoas: 'Iliopsoas', rf: 'Reto femoral', vl: 'Vasto lateral', vm: 'Vasto medial', vi: 'Vasto intermédio', isquio: 'Isquiotibiais', gastro: 'Gastrocnêmio', soleo: 'Sóleo', tib: 'Tibial anterior', fibular: 'Fibulares', abd: 'Oblíquo externo', eretores: 'Eretores da espinha' };
-export const ORDEM = ['gmax', 'gmed', 'iliopsoas', 'rf', 'vl', 'vm', 'vi', 'isquio', 'gastro', 'soleo', 'tib', 'fibular', 'abd', 'eretores'];
+export const NOMES = { deltoide: 'Deltoide', manguito: 'Manguito rotador', trapezio: 'Trapézio', serratil: 'Serrátil anterior', peitoral: 'Peitoral maior', biceps: 'Bíceps braquial', braquial: 'Braquial', triceps: 'Tríceps braquial', braquiorradial: 'Braquiorradial', flexores: 'Flexores do punho', extensores: 'Extensores do punho', gmax: 'Glúteo máximo', gmed: 'Glúteo médio', iliopsoas: 'Iliopsoas', rf: 'Reto femoral', vl: 'Vasto lateral', vm: 'Vasto medial', vi: 'Vasto intermédio', isquio: 'Isquiotibiais', gastro: 'Gastrocnêmio', soleo: 'Sóleo', tib: 'Tibial anterior', fibular: 'Fibulares', abd: 'Oblíquo externo', eretores: 'Eretores da espinha' };
+export const PERNAS = ['gmax', 'gmed', 'iliopsoas', 'rf', 'vl', 'vm', 'vi', 'isquio', 'gastro', 'soleo', 'tib', 'fibular', 'abd', 'eretores'];
+export const BRACOS = ['deltoide', 'manguito', 'trapezio', 'serratil', 'peitoral', 'biceps', 'braquial', 'triceps', 'braquiorradial', 'flexores', 'extensores'];
+export const ORDEM = [...PERNAS, ...BRACOS];
 export const COR = { con: '#FF5A36', exc: '#8F6BFF', iso: '#FFB52E', rep: '#B05C56' };
 export const TIPO = { con: 'concêntrica', exc: 'excêntrica', iso: 'isométrica', rep: 'repouso' };
 /* os três vastos andam juntos na legenda */
-const NA_LEGENDA = ORDEM.filter(g => g !== 'vm' && g !== 'vi');
+const NA_LEGENDA = PERNAS.filter(g => g !== 'vm' && g !== 'vi');
+/* do braço: o que fica sempre no tronco e o que vai com o braço (o resto se divide entre tronco e braço pela distância ao ombro) */
+const SO_TRONCO = /^(m_(trapezio|serratil|abd|eretores)_|o_(clavicula|escapula|esterno|manubrio|quadril|sacro|lombar))/, DO_BRACO = /^(m_(deltoide|peitoral|biceps|braquial|triceps|braquiorradial|manguito|flexores|extensores)_|o_(umero|radio|ulna|mao_))/;
 
 /* pontos do MediaPipe Pose de cada lado (lado anatômico da pessoa) */
-const IDX = { D: { o: 12, q: 24, j: 26, t: 28, c: 30, d: 32 }, E: { o: 11, q: 23, j: 25, t: 27, c: 29, d: 31 } };
+const IDX = { D: { o: 12, q: 24, j: 26, t: 28, c: 30, d: 32, co: 14, pu: 16, in: 20 }, E: { o: 11, q: 23, j: 25, t: 27, c: 29, d: 31, co: 13, pu: 15, in: 19 } };
+const NSEG = 7; /* tronco, coxa, perna, pé, braço, antebraço, mão */
 
 let carregando = null;
 export function carregarMusculos() {
@@ -47,6 +52,9 @@ class Musculos {
     this.T = T; const j = k => new T.Vector3(...M.juntas[k]);
     this.A0 = j('tornozelo'); this.K0 = j('joelho'); this.H0 = j('quadril'); this.C0 = new T.Vector3(0, this.H0.y, this.H0.z);
     this.Lcoxa = this.H0.distanceTo(this.K0); this.Lperna = this.K0.distanceTo(this.A0);
+    this.S0 = j('ombro'); this.E0 = j('cotovelo'); this.W0 = j('punho'); this.M0 = j('mao');
+    this.Lbraco = this.S0.distanceTo(this.E0); this.Lante = this.E0.distanceTo(this.W0);
+    this.dir0 = { U: this.E0.clone().sub(this.S0).normalize(), A: this.W0.clone().sub(this.E0).normalize(), M: this.M0.clone().sub(this.W0).normalize() };
     this.ren = new T.WebGLRenderer({ canvas: document.createElement('canvas'), alpha: true, antialias: true, premultipliedAlpha: true });
     this.ren.setPixelRatio(1); this.ren.setClearColor(0, 0);
     this.cena = new T.Scene(); this.cam = new T.OrthographicCamera(0, 2, 0, -2, -1e5, 1e5);
@@ -58,17 +66,18 @@ class Musculos {
     const [mn, mx] = M.caixa; this.lados = {};
     for (const L of ['D', 'E']) {
       const g = new T.Group(); if (L === 'E') g.scale.x = -1; this.raiz.add(g);
-      const lado = { partes: [], mats: {}, seg: [0, 1, 2, 3].map(() => new T.Matrix4()), nm: [0, 1, 2, 3].map(() => new T.Matrix3()), ativ: {}, tipo: {}, alvo: {} };
+      const lado = { partes: [], mats: {}, seg: Array.from({ length: NSEG }, () => new T.Matrix4()), nm: Array.from({ length: NSEG }, () => new T.Matrix3()), ativ: {}, tipo: {}, alvo: {} };
       for (const gr of ORDEM) { lado.ativ[gr] = .04; lado.tipo[gr] = 'rep'; }
       for (const pt of M.partes) {
         const q = b64(pt.p, Uint16Array), n = q.length / 3, pos = new Float32Array(q.length);
         for (let i = 0; i < q.length; i++) { const c = i % 3; pos[i] = mn[c] + q[i] / 65535 * (mx[c] - mn[c]); }
         const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
         geo.setIndex(new T.BufferAttribute(b64(pt.i, pt.i32 ? Uint32Array : Uint16Array), 1)); geo.computeVertexNormals();
-        const gr = pt.grupo, w = new Float32Array(n * 4); let fixo = null;
-        if (!gr) fixo = /quadril|sacro|lombar/.test(pt.nome) ? [1, 0, 0, 0] : /femur/.test(pt.nome) ? [0, 1, 0, 0] : /patela|tibia|fibula/.test(pt.nome) ? [0, 0, 1, 0] : [0, 0, 0, 1];
-        if (gr === 'abd' || gr === 'eretores') fixo = [1, 0, 0, 0];
-        for (let i = 0; i < n; i++) w.set(fixo || this.pesos(pos[i * 3 + 1]), i * 4);
+        const gr = pt.grupo, w = new Float32Array(n * NSEG), nome = pt.nome; let fixo = null, braco = false;
+        if (SO_TRONCO.test(nome)) fixo = [1, 0, 0, 0, 0, 0, 0];
+        else if (DO_BRACO.test(nome)) braco = true;
+        else if (!gr) fixo = /femur/.test(nome) ? [0, 1, 0, 0, 0, 0, 0] : /patela|tibia|fibula/.test(nome) ? [0, 0, 1, 0, 0, 0, 0] : [0, 0, 0, 1, 0, 0, 0];
+        for (let i = 0; i < n; i++) w.set(fixo || (braco ? this.pesosBraco(pos[i * 3], pos[i * 3 + 1]) : [...this.pesos(pos[i * 3 + 1]), 0, 0, 0]), i * NSEG);
         const mat = gr ? (lado.mats[gr] || (lado.mats[gr] = new T.MeshStandardMaterial({ color: this.base.clone(), roughness: .55, metalness: 0, emissive: new T.Color(0) }))) : osso;
         const m = new T.Mesh(geo, mat); m.frustumCulled = false; g.add(m);
         lado.partes.push({ geo, base: Float32Array.from(pos), nbase: Float32Array.from(geo.attributes.normal.array), w });
@@ -77,12 +86,18 @@ class Musculos {
     }
     /* estado da leitura dos pontos */
     this.ang = { D: { T: { fl: 5, ab: 0 }, C: { fl: 0, ab: 0 }, P: { fl: 0, ab: 0 }, F: { fl: 0, ab: 0 } }, E: { T: { fl: 5, ab: 0 }, C: { fl: 0, ab: 0 }, P: { fl: 0, ab: 0 }, F: { fl: 0, ab: 0 } } };
-    this.ref = { coxa: 0, perna: 0 }; this.amostras = { coxa: [], perna: [] }; this.relogio = 0; this.esc = 0; this.fwd = 1; this.vista = 'lado'; this.cores = new T.Color();
+    this.dir = { D: { U: this.dir0.U.clone(), A: this.dir0.A.clone(), M: this.dir0.M.clone() }, E: { U: this.dir0.U.clone(), A: this.dir0.A.clone(), M: this.dir0.M.clone() } }; this.zf = [];
+    this.ref = { coxa: 0, perna: 0, braco: 0, ante: 0 }; this.amostras = { coxa: [], perna: [], braco: [], ante: [] }; this.relogio = 0; this.esc = 0; this.fwd = 1; this.vista = 'lado'; this.cores = new T.Color();
   }
   /* peso de cada segmento pela altura do vértice no modelo em pé: tronco, coxa, perna, pé */
   pesos(y) {
     const H0 = this.H0, K0 = this.K0, A0 = this.A0, wT = sst(H0.y - .04, H0.y + .05, y), wF = 1 - sst(A0.y - .03, A0.y + .01, y), acima = sst(K0.y - .035, K0.y + .035, y),
       wC = acima * (1 - wT), wP = (1 - acima) * (1 - wF), s = wT + wC + wP + wF; return [wT / s, wC / s, wP / s, wF / s];
+  }
+  /* braço: pela distância lateral ao ombro, do tronco para o braço; depois, pela altura, braço, antebraço e mão */
+  pesosBraco(x, y) {
+    const lat = -x, lj = -this.S0.x, wB = sst(lj - .05, lj - .005, lat), acimaC = sst(this.E0.y - .03, this.E0.y + .03, y), acimaP = sst(this.W0.y - .015, this.W0.y + .015, y);
+    return [1 - wB, 0, 0, 0, wB * acimaC, wB * (1 - acimaC) * acimaP, wB * (1 - acimaP)];
   }
   rot(a) { const T = this.T; return new T.Matrix4().makeRotationZ(a.ab * RAD).multiply(new T.Matrix4().makeRotationX(a.fl * RAD)); }
   /* encadeia os segmentos de um lado a partir do centro do quadril parado na origem do modelo */
@@ -93,7 +108,12 @@ class Musculos {
     em(mC, this.rot(A.C), this.H0, H); const K = this.K0.clone().applyMatrix4(mC);
     em(mP, this.rot(A.P), this.K0, K); const Ab = this.A0.clone().applyMatrix4(mP);
     em(mF, this.rot(A.F), this.A0, Ab);
-    return { H, K, A: Ab };
+    /* braço: cada segmento gira da direção em repouso para a direção lida */
+    const [, , , , mU, mA, mM] = this.lados[L].seg, d = this.dir[L], q = new T.Matrix4(), gira = (de, para) => q.clone().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(de, para));
+    const So = this.S0.clone().applyMatrix4(mT); em(mU, gira(this.dir0.U, d.U), this.S0, So);
+    const Co = this.E0.clone().applyMatrix4(mU); em(mA, gira(this.dir0.A, d.A), this.E0, Co);
+    const Pu = this.W0.clone().applyMatrix4(mA); em(mM, gira(this.dir0.M, d.M), this.W0, Pu);
+    return { H, K, A: Ab, S: So, C: Co, P: Pu };
   }
   deformar(L) {
     const lado = this.lados[L], e = lado.seg.map(m => m.elements); lado.seg.forEach((m, i) => lado.nm[i].setFromMatrix4(m)); const n = lado.nm.map(m => m.elements);
@@ -101,8 +121,8 @@ class Musculos {
       const P = o.geo.attributes.position.array, N = o.geo.attributes.normal.array, B = o.base, NB = o.nbase, W = o.w, nv = B.length / 3;
       for (let i = 0; i < nv; i++) {
         const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2], nx = NB[i * 3], ny = NB[i * 3 + 1], nz = NB[i * 3 + 2]; let X = 0, Y = 0, Z = 0, NX = 0, NY = 0, NZ = 0;
-        for (let s = 0; s < 4; s++) {
-          const w = W[i * 4 + s]; if (!w) continue; const m = e[s], q = n[s];
+        for (let s = 0; s < NSEG; s++) {
+          const w = W[i * NSEG + s]; if (!w) continue; const m = e[s], q = n[s];
           X += w * (m[0] * x + m[4] * y + m[8] * z + m[12]); Y += w * (m[1] * x + m[5] * y + m[9] * z + m[13]); Z += w * (m[2] * x + m[6] * y + m[10] * z + m[14]);
           NX += w * (q[0] * nx + q[3] * ny + q[6] * nz); NY += w * (q[1] * nx + q[4] * ny + q[7] * nz); NZ += w * (q[2] * nx + q[5] * ny + q[8] * nz);
         }
@@ -113,17 +133,23 @@ class Musculos {
   }
   /* lê a pose nos pontos (em pixels pela função tela); devolve a âncora (centro do quadril na tela) ou null */
   lerPontos(P, tela, dt, o = {}) {
-    if (!P) return null; const agora = performance.now(); if (this.ultimo && agora - this.ultimo > 1000) { this.amostras = { coxa: [], perna: [] }; this.esc = 0; } this.ultimo = agora;
+    if (!P) return null; const agora = performance.now(); if (this.ultimo && agora - this.ultimo > 1000) { this.amostras = { coxa: [], perna: [], braco: [], ante: [] }; this.esc = 0; } this.ultimo = agora;
     const v = (i, t = .4) => P[i] && P[i].v >= t, S = i => tela(P[i]), suave = 1 - Math.exp(-dt / (o.suave || .08));
-    if (!v(23, .45) || !v(24, .45)) return null;
-    const q1 = S(23), q2 = S(24), qc = { x: (q1.x + q2.x) / 2, y: (q1.y + q2.y) / 2 }, temOmbros = v(11, .45) && v(12, .45), oc = temOmbros ? { x: (S(11).x + S(12).x) / 2, y: (S(11).y + S(12).y) / 2 } : null;
-    const larg = temOmbros ? Math.abs(S(11).x - S(12).x) : Math.abs(q1.x - q2.x) * 1.6, alt = oc ? Math.abs(qc.y - oc.y) : larg, tronco = oc ? Math.hypot(qc.x - oc.x, qc.y - oc.y) : 0;
+    const temQuadril = v(23, .45) && v(24, .45), temOmbros = v(11, .45) && v(12, .45); if (!temQuadril && !temOmbros) return null;
+    const oc = temOmbros ? { x: (S(11).x + S(12).x) / 2, y: (S(11).y + S(12).y) / 2 } : null;
+    /* sem o quadril na imagem (sentado perto da câmera), o tronco fica de pé, abaixo dos ombros */
+    const qc = temQuadril ? { x: (S(23).x + S(24).x) / 2, y: (S(23).y + S(24).y) / 2 } : { x: oc.x, y: oc.y + (this.esc || Math.abs(S(11).x - S(12).x) / .36) * .5 };
+    const larg = temOmbros ? Math.abs(S(11).x - S(12).x) : Math.abs(S(23).x - S(24).x) * 1.6, alt = oc ? Math.abs(qc.y - oc.y) : larg, tronco = oc && temQuadril ? Math.hypot(qc.x - oc.x, qc.y - oc.y) : 0;
     const frente = o.vista ? o.vista === 'frente' : larg > .5 * alt; this.vista = frente ? 'frente' : 'lado';
     /* tamanho de cada segmento: o percentil 90 dos últimos 4 segundos (o maior tamanho "esticado", sem guardar
        o de quando a pessoa ainda estava perto da câmera); parado mais de 1 s, recomeça */
     this.relogio += dt; const segs = [];
-    for (const L of ['D', 'E']) { const I = IDX[L]; if (v(I.q) && v(I.j)) segs.push(['coxa', Math.hypot(S(I.j).x - S(I.q).x, S(I.j).y - S(I.q).y)]); if (v(I.j) && v(I.t)) segs.push(['perna', Math.hypot(S(I.t).x - S(I.j).x, S(I.t).y - S(I.j).y)]); }
-    for (const k of ['coxa', 'perna']) {
+    const comp = (i, j) => Math.hypot(S(j).x - S(i).x, S(j).y - S(i).y);
+    for (const L of ['D', 'E']) {
+      const I = IDX[L]; if (v(I.q) && v(I.j)) segs.push(['coxa', comp(I.q, I.j)]); if (v(I.j) && v(I.t)) segs.push(['perna', comp(I.j, I.t)]);
+      if (v(I.o) && v(I.co)) segs.push(['braco', comp(I.o, I.co)]); if (v(I.co) && v(I.pu)) segs.push(['ante', comp(I.co, I.pu)]);
+    }
+    for (const k of ['coxa', 'perna', 'braco', 'ante']) {
       const a = this.amostras[k]; for (const [n, l] of segs) if (n === k) a.push([this.relogio, l]);
       while (a.length && a[0][0] < this.relogio - 4) a.shift();
       if (a.length) { const o = a.map(p => p[1]).sort((p, q) => p - q); this.ref[k] = o[Math.min(o.length - 1, Math.floor(o.length * .9))]; } else this.ref[k] = 0;
@@ -132,8 +158,10 @@ class Musculos {
     if (!this.ref.coxa && this.ref.perna) this.ref.coxa = this.ref.perna * this.Lcoxa / this.Lperna;
     /* escala pelas pernas (o maior tamanho visto de cada segmento); se elas ainda não apareceram esticadas
        (sentado de frente, por exemplo), pelo tronco, do quadril aos ombros (uns 55 cm) */
-    const ePernas = this.ref.coxa ? (this.ref.coxa + this.ref.perna) / (this.Lcoxa + this.Lperna) : 0, eTronco = tronco ? tronco / .55 : 0;
-    let e = ePernas && (!eTronco || ePernas > eTronco * .6) ? ePernas : eTronco || ePernas || alt / .55;
+    const ePernas = this.ref.coxa ? (this.ref.coxa + this.ref.perna) / (this.Lcoxa + this.Lperna) : 0, eTronco = tronco ? tronco / .55 : 0,
+      eBracos = this.ref.braco && this.ref.ante ? (this.ref.braco + this.ref.ante) / (this.Lbraco + this.Lante) : 0, eOmbros = temOmbros ? Math.abs(S(11).x - S(12).x) / .32 : 0;
+    /* sem as pernas: os braços (o maior tamanho visto) ou a largura dos ombros, a que for maior */
+    let e = ePernas && (!eTronco || ePernas > eTronco * .6) ? ePernas : eTronco || ePernas || Math.max(eBracos, frente ? eOmbros : 0) || alt / .55;
     this.esc = this.esc ? lerp(this.esc, e, suave * .5) : e;
     const ajusta = (a, k, x) => { a[k] = lerp(a[k], x, suave); };
     if (!frente) {
@@ -164,8 +192,22 @@ class Musculos {
         ajusta(A.F, 'fl', 0); ajusta(A.F, 'ab', A.P.ab);
       }
     }
+    /* braços: direção de cada segmento na tela, com a profundidade do MediaPipe (o.z, na escala da largura da imagem),
+       levada para o referencial do modelo (que gira de lado e é espelhado como o vídeo) */
+    if (o.z) for (let i = 11; i <= 22; i++) if (o.z[i] != null) this.zf[i] = this.zf[i] == null ? o.z[i] : lerp(this.zf[i], o.z[i], suave * .6);
+    const th = this.vista === 'lado' ? this.fwd * Math.PI / 2 : 0, c = Math.cos(-th), sn = Math.sin(-th), larguraZ = o.largura || 0;
+    const dirModelo = (i, j, L) => {
+      const a = S(i), b = S(j), wx = b.x - a.x, wy = -(b.y - a.y), wz = larguraZ && this.zf[i] != null && this.zf[j] != null ? -(this.zf[j] - this.zf[i]) * larguraZ : 0;
+      const mx = c * wx + sn * wz, mz = -sn * wx + c * wz; return new this.T.Vector3(L === 'D' ? -mx : mx, wy, mz).normalize();
+    };
+    for (const L of ['D', 'E']) {
+      const I = IDX[L], d = this.dir[L], k = suave * .8, junta = (alvo, nova) => alvo.lerp(nova, k).normalize();
+      if (v(I.o) && v(I.co)) junta(d.U, dirModelo(I.o, I.co, L));
+      if (v(I.co) && v(I.pu)) junta(d.A, dirModelo(I.co, I.pu, L)); else d.A.lerp(d.U, k * .3).normalize();
+      if (v(I.pu, .3) && v(I.in, .3)) junta(d.M, dirModelo(I.pu, I.in, L)); else d.M.lerp(d.A, k).normalize();
+    }
     const pt = (i, t) => v(i, t) ? S(i) : null;
-    this.tela = { qc, oc, t: { D: pt(IDX.D.t, .3), E: pt(IDX.E.t, .3) }, j: { D: { q: pt(IDX.D.q, .45), j: pt(IDX.D.j, .4), t: pt(IDX.D.t, .35) }, E: { q: pt(IDX.E.q, .45), j: pt(IDX.E.j, .4), t: pt(IDX.E.t, .35) } } };
+    this.tela = { qc, oc, t: { D: pt(IDX.D.t, .3), E: pt(IDX.E.t, .3) }, j: { D: { q: pt(IDX.D.q, .45), j: pt(IDX.D.j, .4), t: pt(IDX.D.t, .35), o: pt(IDX.D.o, .45), co: pt(IDX.D.co, .4), pu: pt(IDX.D.pu, .35) }, E: { q: pt(IDX.E.q, .45), j: pt(IDX.E.j, .4), t: pt(IDX.E.t, .35), o: pt(IDX.E.o, .45), co: pt(IDX.E.co, .4), pu: pt(IDX.E.pu, .35) } } };
     return { ancora: qc, vista: this.vista };
   }
   /* músculos pela própria pose, sem saber o jogo: sentado, levantar e sentar, em pé, apoio num pé, perna no ar,
@@ -210,6 +252,27 @@ class Musculos {
       else ambos('eretores', .15, 'iso');
       ambos('abd', .12, 'iso');
     }
+    /* braços: elevação do ombro (ângulo do braço com a vertical para baixo) e flexão do cotovelo, e como mudam */
+    const eb = this.estBraco || (this.estBraco = { D: { el: 0, co: 0, vel: 0, vco: 0 }, E: { el: 0, co: 0, vel: 0, vco: 0 } }); let tBraco = '', forca = 0;
+    for (const L of ['D', 'E']) {
+      const d = this.dir[L], s = eb[L], el = Math.acos(clamp(-d.U.y, -1, 1)) * GRAU, co = Math.acos(clamp(d.U.dot(d.A), -1, 1)) * GRAU;
+      if (dt > 0) { s.vel = lerp(s.vel, (el - s.el) / dt, .25); s.vco = lerp(s.vco, (co - s.co) / dt, .25); } s.el = el; s.co = co;
+      const k = clamp((el - 15) / 90, 0, 1), frente = d.U.z > -d.U.x;
+      if (el > 25) {
+        const t = s.vel > 25 ? 'con' : s.vel < -25 ? 'exc' : 'iso';
+        pos(L, 'deltoide', .35 + .65 * k, t); pos(L, 'manguito', .3 + .4 * k, t); pos(L, 'trapezio', el > 60 ? .3 + .4 * k : .15, t); pos(L, 'serratil', el > 60 ? .3 + .5 * k : .1, t);
+        if (frente) { pos(L, 'peitoral', .25 + .25 * k, t); pos(L, 'biceps', .2, 'iso'); }
+        const f = .35 + .65 * k; if (f > forca) { forca = f; tBraco = t === 'con' ? 'Subindo o braço' : t === 'exc' ? 'Baixando o braço' : 'Braço parado no alto'; }
+      } else { pos(L, 'trapezio', .08, 'iso'); }
+      if (Math.abs(s.vco) > 30 && co > 20) {
+        const dobra = s.vco > 0, contraGravidade = d.A.y > 0; /* antebraço apontando para cima: o tríceps segura */
+        if (dobra) { pos(L, 'biceps', .8, 'con'); pos(L, 'braquial', .8, 'con'); pos(L, 'braquiorradial', .55, 'con'); if (!tBraco) tBraco = 'Dobrando o cotovelo'; }
+        else if (contraGravidade) { pos(L, 'triceps', .7, 'con'); if (!tBraco) tBraco = 'Esticando o cotovelo'; }
+        else { pos(L, 'biceps', .55, 'exc'); pos(L, 'braquial', .55, 'exc'); if (!tBraco) tBraco = 'Esticando o cotovelo'; }
+      } else if (co > 45 && d.A.y > -.5) { pos(L, 'biceps', .4, 'iso'); pos(L, 'braquial', .45, 'iso'); }
+      if (el > 40 && co < 35) { pos(L, 'triceps', .3, 'iso'); pos(L, 'extensores', .3, 'iso'); pos(L, 'flexores', .2, 'iso'); }
+    }
+    if (tBraco) titulo = tBraco;
     this.alvo('D', mapa.D); this.alvo('E', mapa.E); return titulo;
   }
   /* músculo-alvo de um lado: { grupo: [intensidade 0 a 1, 'con'|'exc'|'iso'] } */
@@ -237,8 +300,9 @@ class Musculos {
     /* encaixe: a translação que melhor põe quadris, joelhos e tornozelos do modelo sobre os pontos da pessoa
        (o quadril pesa mais); sem pontos das pernas, o centro do quadril */
     let sx = 0, sy = 0, sw = 0;
-    for (const L of ['D', 'E']) for (const [k, w] of [['q', 2], ['j', 1], ['t', 1]]) {
-      const alvo = this.tela.j[L][k]; if (!alvo) continue; const m = (k === 'q' ? jt[L].H : k === 'j' ? jt[L].K : jt[L].A).clone();
+    const junta = { q: 'H', j: 'K', t: 'A', o: 'S', co: 'C', pu: 'P' };
+    for (const L of ['D', 'E']) for (const [k, w] of [['q', 2], ['j', 1], ['t', 1], ['o', 1.5], ['co', .7], ['pu', .5]]) {
+      const alvo = this.tela.j[L][k]; if (!alvo) continue; const m = jt[L][junta[k]].clone();
       if (L === 'E') m.x = -m.x; m.applyMatrix4(r.matrixWorld); sx += w * (alvo.x - m.x); sy += w * (-alvo.y - m.y); sw += w;
     }
     if (sw) r.position.set(sx / sw, sy / sw, 0);
