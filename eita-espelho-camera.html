@@ -170,7 +170,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div id="hImp" class="hbox" hidden><label>Cole aqui o backup<textarea id="hImpTxt" rows="4"></textarea></label><div class="acts"><button class="pri" id="hImpOk" type="button">Importar</button><button class="ghost" id="hImpNo" type="button">Cancelar</button></div></div>
       <div id="hConf" class="hbox" hidden><p style="margin:0">Apagar todas as sessões salvas neste aparelho? Isso não pode ser desfeito.</p><div class="acts"><button class="pri" id="hClrOk" type="button">Apagar tudo</button><button class="ghost" id="hClrNo" type="button">Cancelar</button></div></div>
     </section>
-    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Sente-se de frente para a câmera, a uns 60 cm. A mão saudável fica à vista; a mão afetada fica apoiada, parada, do outro lado.</li><li>A metade da tela da mão afetada fica escura e mostra a mão virtual, que copia os movimentos da mão saudável.</li><li>Olhe para a mão virtual e imagine que é a sua mão afetada se mexendo.</li><li>Se a mão afetada aparecer na câmera, o jogo registra quanto ela se moveu.</li></ol><p class="small"><b>O que dá para confiar:</b> a contagem de movimentos. A terapia do espelho com câmera ainda tem pouca evidência própria; use como complemento.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
+    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Sente-se de frente para a câmera, a uns 60 cm. A mão saudável fica à vista; a mão afetada fica apoiada, parada, do outro lado.</li><li>A metade da tela da mão afetada fica escura e mostra a mão virtual, que copia os movimentos da mão saudável.</li><li>Olhe para a mão virtual e imagine que é a sua mão afetada se mexendo.</li><li>Se a mão afetada aparecer na câmera, o jogo registra quanto ela se moveu.</li></ol><p class="small"><b>O que dá para confiar:</b> a contagem de movimentos. A terapia do espelho com câmera ainda tem pouca evidência própria; use como complemento.</p><p class="small"><b>Visual Músculos:</b> os músculos e os ossos da mão e do antebraço aparecem em 3D sobre cada mão, com os dedos seguindo os pontos da câmera, e mudam de cor (laranja quando encurtam fazendo força, roxo quando freiam o movimento, amarelo quando seguram parados). A mão do espelho também aparece com os músculos: quem olha vê os flexores fechando e os extensores abrindo nos dois lados. A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. O antebraço acompanha a mão, porque a câmera não vê o cotovelo. Na primeira vez baixa cerca de 600 kB de modelo.</p><p class="small">Anatomia do visual Músculos: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, licenciado sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC Atribuição 4.0 Internacional</a>. Modificado pelo Lab.EITA/UFG: só alguns músculos e ossos, malha simplificada e presa a um esqueleto para seguir a câmera.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
   </div>
   <form id="cfg" autocomplete="off">
       <h2>Ajustes do exercício</h2>
@@ -178,6 +178,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div class="two"><label>Mão afetada<select id="afetada"><option value="E">Esquerda</option><option value="D">Direita</option></select></label>
       <label>Tarefa<select id="tarefa"><option value="abrir">Abrir e fechar</option><option value="pinca">Pinça</option><option value="livre">Livre</option></select></label></div>
       <div class="two"><label id="durBox">Duração<select id="dur"><option value="60">1 min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300" selected>5 min</option></select></label><label>Tom de pele da mão virtual<select id="pele"><option value="clara">Clara</option><option value="media" selected>Média</option><option value="morena">Morena</option><option value="escura">Escura</option><option value="preta">Preta</option></select></label></div>
+      <label>Visual<small>Realidade mista: o vídeo da câmera com os pontos da mão e os gráficos ao vivo. Músculos: os músculos e os ossos da mão e do antebraço em 3D sobre cada mão, com as cores de cada fase.</small><select id="ver"><option value="mr">Realidade mista (técnico)</option><option value="musc">Músculos (anatomia)</option></select></label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="rosto"> Borrar o rosto no vídeo</label></div>
       <label class="chk"><input type="checkbox" id="voz" checked> Instruções faladas</label>
@@ -678,10 +679,10 @@ function refBox(titulo,linhas,fonte){return fig(titulo,`<ul style="margin:0;padd
 const G={phase:'idle'};
 const NM={E:'esquerda',D:'direita'},OP={E:'D',D:'E'};
 const GAME={jogo:'Espelho na Câmera',key:'eitaEspelhoCam',track:'hand',
-  ids:['afetada','tarefa','dur','pele','hud','rosto','modelo','voz','som','pid'],
+  ids:['afetada','tarefa','dur','pele','ver','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: o mouse leva a mão saudável; segure o botão (ou Espaço) para fechar. A mão virtual aparece espelhada do outro lado.',
   outs(){},
-  readCfg(){return{afetada:$('afetada').value,tarefa:$('tarefa').value,dur:+$('dur').value,pele:$('pele').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{afetada:$('afetada').value,tarefa:$('tarefa').value,dur:+$('dur').value,pele:$('pele').value,ver:$('ver').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){const sa=OP[cfg.afetada];Object.assign(G,{cfg,sa,phase:'setup',okT:0,t:0,cal:{},acc:[],hist:[],rows:[],playT:0,closed:false,peak:0,cycT:0,aff:{seen:0,min:9,max:0,hist:[]}});
     DEMOH.kind=cfg.tarefa==='pinca'?'pinca':'preensao';DEMOH.side=sa;DEMOH.two=false;DEMOH.auto=0;STYLE='hud';
     say(`Terapia do espelho. Mostre para a câmera a mão ${NM[sa]}. A mão ${NM[cfg.afetada]} fica parada, apoiada, fora da tela.`)},
@@ -715,7 +716,7 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
   hText(x,'ESPELHO',hx,cv.oy+U*3,{a:'center',s:Math.round(U*2),c:HUDC.cy});
   const Hs=CAM.Hs&&CAM.Hs[sa];
   if(CAM.Hs&&CAM.Hs[af]){const o=openness(af);G.aff.min=Math.min(G.aff.min,o);G.aff.max=Math.max(G.aff.max,o);if(G.phase==='play')G.aff.seen+=dt}
-  if(Hs){drawHandHud(x,cv,sa,{U,col:HUDC.cyD});drawVirtualHand(x,cv,mirrored(sa),U,G.cfg.pele)}
+  if(Hs){if(!maosOu(x,W,H,cv,dt,U,T0,{[sa]:CAM.Hs[sa],[af]:mirrored(sa)})){drawHandHud(x,cv,sa,{U,col:HUDC.cyD});drawVirtualHand(x,cv,mirrored(sa),U,G.cfg.pele)}}
   if(G.phase==='setup'){const items=[{n:`Mão ${NM[sa]} na imagem`,ok:!!Hs},{n:`Mão ${NM[sa]} do lado ${sa==='E'?'esquerdo':'direito'} da tela`,ok:!!Hs&&(sa==='E'?hp(sa,0).x<CAM.vw*.5:hp(sa,0).x>CAM.vw*.5)},{n:'Distância',ok:!!Hs&&hSize(sa)>CAM.vh*.07&&hSize(sa)<CAM.vh*.35}];
     const ok=items.every(i=>i.ok);G.okT=ok?G.okT+dt:0;hChecklist(x,U*2,T0,U,'Arrume a posição',items,W);
     if(G.okT>1){G.phase='calOpen';G.t=0;G.acc=[];say(G.cfg.tarefa==='pinca'?'Abra bem a pinça.':'Abra bem a mão.')}$('cEstado').textContent='Arrumando a posição';chips(now);return}
@@ -732,11 +733,20 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
     if(G.playT>=G.cfg.dur){G.phase='end';say(`Muito bem! ${G.rows.length} movimentos.`);setTimeout(()=>finish(false),900)}
     const aid=G.cfg.hud!=='esmaecer'||Math.floor(G.playT/30)%2===0;
     hPanel(x,W/2-U*14,T0,U*28,U*11,'',U);hBig(x,String(G.rows.length),W/2-U*4,T0+U*6,U*7,HUDC.cy);hText(x,'MOVIMENTOS',W/2+U*6,T0+U*4.5,{a:'center',s:Math.round(U*1.8),c:'#8FB8C8',glow:false});
-    if(aid&&G.cfg.hud!=='simples'){const pw=Math.min(W*.24,U*36),px=leftIsAff?W-pw-U*2:U*2;hPanel(x,px,T0+U*13,pw,U*22,'Abertura da mão '+NM[sa],U);hSpark(x,px+U*1.5,T0+U*19,pw-U*3,U*12.5,G.hist,-5,115,{span:8,c:HUDC.am,lines:[{v:62,c:HUDC.ok,l:'aberta'},{v:32,c:'rgba(143,184,200,.6)',l:'fechada'}]});
+    if(aid&&G.cfg.hud!=='simples'&&G.cfg.ver!=='musc'){const pw=Math.min(W*.24,U*36),px=leftIsAff?W-pw-U*2:U*2;hPanel(x,px,T0+U*13,pw,U*22,'Abertura da mão '+NM[sa],U);hSpark(x,px+U*1.5,T0+U*19,pw-U*3,U*12.5,G.hist,-5,115,{span:8,c:HUDC.am,lines:[{v:62,c:HUDC.ok,l:'aberta'},{v:32,c:'rgba(143,184,200,.6)',l:'fechada'}]});
       hPanel(x,px,T0+U*37,pw,U*16,'Mão '+NM[af],U,{acc:HUDC.am});hStat(x,px+U*2,T0+U*43,'Vista pela câmera',CAM.Hs[af]?'sim':'não',U,CAM.Hs[af]?HUDC.ok:null,pw-U*4);hStat(x,px+U*2,T0+U*49.5,'Movimento registrado',G.aff.max>G.aff.min?fmt((G.aff.max-G.aff.min)*100,0):'–',U,null,pw-U*4)}
     $('cEstado').textContent=G.closed?'Fechada':'Aberta';chips(now)}
   drawFX(x,dt);drawPops(x,dt,U)}
 function chips(now){$('cAcertos').textContent='Movimentos '+G.rows.length;$('cTempo').textContent=G.phase==='play'?'Tempo '+Math.floor(Math.max(0,G.cfg.dur-G.playT)/60)+':'+String(Math.floor(Math.max(0,G.cfg.dur-G.playT)%60)).padStart(2,'0'):'Tempo –'}
+
+/* ===== visual Músculos: a mão e o antebraço em 3D sobre cada mão (modelos/maos.mjs; BodyParts3D, © DBCLS, CC BY 4.0) =====
+   A fase vem da própria mão (fechando, abrindo, fechada, pinça, aberta); é ilustração, não medida. */
+const MAOS={st:'off',M:null};
+function maosInit(){if(MAOS.st!=='off')return;MAOS.st='carregando';import('./modelos/maos.mjs').then(m=>m.carregarMaos()).then(M=>{MAOS.M=M;MAOS.st='pronto'}).catch(e=>{MAOS.st='erro';console.error(e)})}
+/* no visual Músculos, desenha as mãos em 3D no lugar dos pontos e, depois de arrumar a posição, o painel à direita; true se desenhou */
+function maosOu(x,W,H,cv,dt,U,T0,maos){if(!G.cfg||G.cfg.ver!=='musc')return false;if(MAOS.st==='off')maosInit();
+  if(MAOS.st==='pronto'&&MAOS.M.desenhar(x,W,H,maos||CAM.Hs,p=>toScr(p,cv),dt,{largura:cv.w})){if(G.phase!=='setup'){const w=Math.min(W*.27,U*42);MAOS.M.legenda(x,W-w-U*2,T0+U*14,w,U,{hPanel,hText,HUDC})}return true}
+  if(MAOS.st!=='pronto')hText(x,MAOS.st==='erro'?'Não consegui carregar a anatomia: mostrando os pontos':'Carregando a anatomia…',W/2,H-U*3,{a:'center',s:Math.round(U*2.2),c:MAOS.st==='erro'?HUDC.am:HUDC.cy});return false}
 
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */

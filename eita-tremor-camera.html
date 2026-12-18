@@ -170,7 +170,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div id="hImp" class="hbox" hidden><label>Cole aqui o backup<textarea id="hImpTxt" rows="4"></textarea></label><div class="acts"><button class="pri" id="hImpOk" type="button">Importar</button><button class="ghost" id="hImpNo" type="button">Cancelar</button></div></div>
       <div id="hConf" class="hbox" hidden><p style="margin:0">Apagar todas as sessões salvas neste aparelho? Isso não pode ser desfeito.</p><div class="acts"><button class="pri" id="hClrOk" type="button">Apagar tudo</button><button class="ghost" id="hClrNo" type="button">Cancelar</button></div></div>
     </section>
-    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Apoie o celular ou o computador parado (nunca na mão), a uns 60 a 90 cm, com luz de frente. As duas mãos precisam aparecer.</li><li><b>Avaliação:</b> 15 segundos com os braços esticados para a frente e/ou com as mãos em repouso na mesa. O jogo calcula a frequência dominante do tremor (em Hz) e a amplitude, em % do tamanho da palma.</li><li><b>Treino:</b> um copo d’água aparece sobre a mão direita, com a palma para cima. Quanto mais firme a mão, mais calma a água; se tremer muito, a água derrama.</li><li>Use a mesma câmera e a mesma distância em todas as sessões, porque o ruído da câmera e os quadros por segundo mudam o resultado.</li></ol><p class="small"><b>O que dá para confiar:</b> a frequência do tremor, quando o pico é nítido (em estudos, câmeras mediram bem a frequência). A amplitude por câmera ainda é pouco precisa: use para comparar a mesma pessoa entre sessões. Não serve para diagnóstico.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
+    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Apoie o celular ou o computador parado (nunca na mão), a uns 60 a 90 cm, com luz de frente. As duas mãos precisam aparecer.</li><li><b>Avaliação:</b> 15 segundos com os braços esticados para a frente e/ou com as mãos em repouso na mesa. O jogo calcula a frequência dominante do tremor (em Hz) e a amplitude, em % do tamanho da palma.</li><li><b>Treino:</b> um copo d’água aparece sobre a mão direita, com a palma para cima. Quanto mais firme a mão, mais calma a água; se tremer muito, a água derrama.</li><li>Use a mesma câmera e a mesma distância em todas as sessões, porque o ruído da câmera e os quadros por segundo mudam o resultado.</li></ol><p class="small"><b>O que dá para confiar:</b> a frequência do tremor, quando o pico é nítido (em estudos, câmeras mediram bem a frequência). A amplitude por câmera ainda é pouco precisa: use para comparar a mesma pessoa entre sessões. Não serve para diagnóstico.</p><p class="small"><b>Visual Músculos:</b> os músculos e os ossos da mão e do antebraço aparecem em 3D sobre cada mão, com os dedos seguindo os pontos da câmera, e mudam de cor (laranja quando encurtam fazendo força, roxo quando freiam o movimento, amarelo quando seguram parados). Segurando a mão parada, os flexores e os extensores trabalham juntos para estabilizar o punho e os dedos. A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. O antebraço acompanha a mão, porque a câmera não vê o cotovelo. Na primeira vez baixa cerca de 600 kB de modelo.</p><p class="small">Anatomia do visual Músculos: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, licenciado sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC Atribuição 4.0 Internacional</a>. Modificado pelo Lab.EITA/UFG: só alguns músculos e ossos, malha simplificada e presa a um esqueleto para seguir a câmera.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
   </div>
   <form id="cfg" autocomplete="off">
       <h2>Ajustes do exercício</h2>
@@ -179,6 +179,7 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div class="two"><label id="tarefaBox">Tarefa<select id="tarefa"><option value="postural">Braços esticados para a frente</option><option value="repouso">Mãos em repouso na mesa</option><option value="ambas">As duas</option></select></label>
       <label id="tentBox">Tentativas de 15 s<select id="tent"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label></div>
       <div class="two"><label id="durBox">Duração<select id="dur"><option value="60" selected>1 min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option></select></label><label id="nivelBox">Dificuldade do copo<select id="nivel"><option value="3">Fácil</option><option value="1.8" selected>Médio</option><option value="1">Difícil</option></select></label></div>
+      <label>Visual<small>Realidade mista: o vídeo da câmera com os pontos da mão e os gráficos ao vivo. Músculos: os músculos e os ossos da mão e do antebraço em 3D sobre cada mão, com as cores de cada fase.</small><select id="ver"><option value="mr">Realidade mista (técnico)</option><option value="musc">Músculos (anatomia)</option></select></label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="rosto"> Borrar o rosto no vídeo</label></div>
       <label class="chk"><input type="checkbox" id="voz" checked> Instruções faladas</label>
@@ -682,10 +683,10 @@ const TAR={postural:'Braços esticados',repouso:'Mãos em repouso'};
 const DICAT={postural:'Estique os dois braços para a frente, na altura do ombro, com as mãos abertas e os dedos afastados.',repouso:'Apoie os antebraços e as mãos na mesa, relaxados, com as mãos abertas.'};
 const med=a=>{const s=[...a].sort((p,q)=>p-q);return s[Math.floor(s.length/2)]};
 const GAME={jogo:'Mão Firme',key:'eitaTremor',track:'hand',
-  ids:['modo','tarefa','tent','dur','nivel','hud','rosto','voz','som','pid'],
+  ids:['modo','tarefa','tent','dur','nivel','ver','hud','rosto','voz','som','pid'],
   demoNote:'Teste sem câmera: duas mãos de teste com um tremor leve. O mouse leva as mãos.',
   outs(){const av=$('modo').value==='avaliacao';$('tarefaBox').hidden=!av;$('tentBox').hidden=!av;$('durBox').hidden=av;$('nivelBox').hidden=av},
-  readCfg(){return{modo:$('modo').value,tarefa:$('tarefa').value,tent:+$('tent').value,dur:+$('dur').value,nivel:+$('nivel').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{modo:$('modo').value,tarefa:$('tarefa').value,tent:+$('tent').value,dur:+$('dur').value,nivel:+$('nivel').value,ver:$('ver').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){const av=cfg.modo==='avaliacao',tasks=cfg.tarefa==='ambas'?['postural','repouso']:[cfg.tarefa];
     Object.assign(G,{cfg,av,plan:av?tasks.flatMap(k=>Array.from({length:cfg.tent},()=>k)):['copo'],si:0,res:[],phase:'setup',okT:0,t:0,live:{},hist:{D:[],E:[]},calm:0,spill:0,drops:[],lastA:0});
     DEMOH.two=av;DEMOH.kind='preensao';DEMOH.act=0;DEMOH.side='D';DEMOH.mx=.64;DEMOH.my=.36;DEMOH.trem=av?[{f:5.6,a:.0035},{f:5.3,a:.0018}]:[{f:5.6,a:.0016}];STYLE='hud';
@@ -731,7 +732,7 @@ function analyze(side,t0,t1){const B=(CAM.hBuf[side]||[]).filter(p=>p.t>=t0&&p.t
   return{fs,f,P,dom:f[bi],ratio:pk/tot,rms,clear:pk/tot>.3&&rms>.6}}
 function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(W,H),U=Math.min(W,H)/100,T0=60*(W/(cvs.clientWidth||W));hudBackground(x,cv,W,H,{rosto:G.cfg&&G.cfg.rosto});
   if(!running){hPanel(x,W/2-U*40,H*.28,U*80,U*30,'',U);hBig(x,'Mão Firme',W/2,H*.28+U*10,U*6.5,HUDC.cy);hText(x,'Medida do tremor da mão e treino de segurar o copo, com a câmera',W/2,H*.28+U*19,{a:'center',s:Math.round(U*2.8)});hText(x,'Ligue a câmera ou use “Testar sem câmera”.',W/2,H*.28+U*25,{a:'center',s:Math.round(U*2.4),c:'#8FB8C8',glow:false});return}
-  const k=G.plan[G.si],need=G.av?['D','E']:['D'],seen=need.filter(s=>CAM.Hs&&CAM.Hs[s]);for(const s of seen)drawHandHud(x,cv,s,{U,col:s==='D'?HUDC.cy:HUDC.am});const tS=now/1000;
+  const k=G.plan[G.si],need=G.av?['D','E']:['D'],seen=need.filter(s=>CAM.Hs&&CAM.Hs[s]);if(!maosOu(x,W,H,cv,dt,U,T0))for(const s of seen)drawHandHud(x,cv,s,{U,col:s==='D'?HUDC.cy:HUDC.am});const tS=now/1000;
   if(G.phase==='setup'){const items=need.map(s=>({n:`Mão ${NM[s]} na imagem`,ok:seen.includes(s)})).concat([{n:'Câmera parada (apoiada, não na mão)',ok:true}]);G.okT=items.every(i=>i.ok)?G.okT+dt:0;hChecklist(x,U*2,T0,U,G.av?'Mostre as duas mãos':'Mostre a mão direita',items,W);
     if(G.okT>1){G.phase='pose';G.t=0;G.okT=0;say(G.av?DICAT[k]:'Mão direita aberta, palma para cima, como se segurasse um copo. Segure parado.')}$('cEstado').textContent='Arrumando a posição';return}
   if(G.phase==='pose'){G.t+=dt;const ok=seen.length===need.length&&need.every(s=>wristSpeed(s,now)<.6);G.okT=ok?G.okT+dt:0;hBanner(x,W,T0,U,G.av?`${TAR[k]} · tentativa ${G.si+1} de ${G.plan.length}`:'Segure o copo',ok?'Parado assim…':G.av?DICAT[k]:'Palma para cima, mão aberta e parada.',ok?HUDC.ok:null);
@@ -741,7 +742,7 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
     for(const s of need){const B=CAM.hBuf[s];if(B&&B.length>2){const p=B[B.length-1],sz=p.sz||1;G.hist[s].push({t:tS,v:p.m.x/sz*100});if(G.hist[s].length>600)G.hist[s].shift()}}
     if(!G.av)copo(x,cv,U,dt,el,now);
     hPanel(x,W/2-U*16,T0,U*32,U*11,'',U);hBig(x,Math.max(0,lim-el).toFixed(0)+' s',W/2,T0+U*6,U*7,HUDC.cy);hText(x,G.av?TAR[k].toUpperCase():'COPO CALMO '+(el>0?Math.round(G.calm/el*100):0)+'%',W/2,T0+U*9.6,{a:'center',s:Math.round(U*1.9),c:HUDC.am});
-    if(G.cfg.hud!=='simples')hudT(x,W,H,U,T0,need,tS);
+    if(G.cfg.hud!=='simples'&&G.cfg.ver!=='musc')hudT(x,W,H,U,T0,need,tS);
     if(seen.length<need.length)hBanner(x,W,H*.75,U,'Mostre '+(need.length>1?'as duas mãos':'a mão'),'',HUDC.bad);
     $('cEstado').textContent='Gravando';$('cTempo').textContent='Tempo '+Math.floor(el)+' s';
     if(el>=lim){const r={k,fps:0};for(const s of need){const a=analyze(s,G.t0+1,tS);if(a){r[s]=a;r.fps=a.fs}}if(!G.av){r.calmo=G.calm/el*100;r.spill=G.spill}G.res.push(r);sndHit();G.si++;
@@ -765,6 +766,15 @@ function copo(x,cv,U,dt,el,now){const s='D';if(!CAM.Hs||!CAM.Hs[s])return;const 
   if(G.e>thr*2.2&&now-(G.lastSpill||0)>900){G.lastSpill=now;G.spill++;sndMiss();for(let i=0;i<8;i++)G.drops.push({x:c.x+rand(-gw/2,gw/2),y:top,vx:rand(-60,60),vy:rand(-120,-20)})}
   G.drops=G.drops.filter(d=>(d.vy+=600*dt,d.x+=d.vx*dt,d.y+=d.vy*dt,d.y<cvs.height));x.fillStyle='rgba(70,180,255,.8)';for(const d of G.drops){x.beginPath();x.arc(d.x,d.y,U*.5,0,7);x.fill()}
   hText(x,calm?'Calmo':'Segure mais firme',c.x,top-U*2.5,{a:'center',s:Math.round(U*2.2),c:calm?HUDC.ok:HUDC.am})}
+
+/* ===== visual Músculos: a mão e o antebraço em 3D sobre cada mão (modelos/maos.mjs; BodyParts3D, © DBCLS, CC BY 4.0) =====
+   A fase vem da própria mão (fechando, abrindo, fechada, pinça, aberta); é ilustração, não medida. */
+const MAOS={st:'off',M:null};
+function maosInit(){if(MAOS.st!=='off')return;MAOS.st='carregando';import('./modelos/maos.mjs').then(m=>m.carregarMaos()).then(M=>{MAOS.M=M;MAOS.st='pronto'}).catch(e=>{MAOS.st='erro';console.error(e)})}
+/* no visual Músculos, desenha as mãos em 3D no lugar dos pontos e, depois de arrumar a posição, o painel à direita; true se desenhou */
+function maosOu(x,W,H,cv,dt,U,T0,maos){if(!G.cfg||G.cfg.ver!=='musc')return false;if(MAOS.st==='off')maosInit();
+  if(MAOS.st==='pronto'&&MAOS.M.desenhar(x,W,H,maos||CAM.Hs,p=>toScr(p,cv),dt,{largura:cv.w})){if(G.phase!=='setup'){const w=Math.min(W*.27,U*42);MAOS.M.legenda(x,W-w-U*2,T0+U*14,w,U,{hPanel,hText,HUDC})}return true}
+  if(MAOS.st!=='pronto')hText(x,MAOS.st==='erro'?'Não consegui carregar a anatomia: mostrando os pontos':'Carregando a anatomia…',W/2,H-U*3,{a:'center',s:Math.round(U*2.2),c:MAOS.st==='erro'?HUDC.am:HUDC.cy});return false}
 
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */

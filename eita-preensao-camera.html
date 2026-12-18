@@ -170,13 +170,14 @@ th{color:var(--mut);font-size:14px}th,td{border-bottom:1px solid var(--line)}
       <div id="hImp" class="hbox" hidden><label>Cole aqui o backup<textarea id="hImpTxt" rows="4"></textarea></label><div class="acts"><button class="pri" id="hImpOk" type="button">Importar</button><button class="ghost" id="hImpNo" type="button">Cancelar</button></div></div>
       <div id="hConf" class="hbox" hidden><p style="margin:0">Apagar todas as sessões salvas neste aparelho? Isso não pode ser desfeito.</p><div class="acts"><button class="pri" id="hClrOk" type="button">Apagar tudo</button><button class="ghost" id="hClrNo" type="button">Cancelar</button></div></div>
     </section>
-    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Apoie o celular ou o computador parado, a uns 50 a 80 cm, e mostre a mão com a palma virada para a câmera, com luz de frente.</li><li>O jogo pede para abrir a mão ao máximo e depois fechar: é a calibração de hoje.</li><li><b>Treino:</b> siga o ABRA e FECHE na tela; cada ciclo completo conta.</li><li><b>Avaliação:</b> abra e feche a mão o mais rápido e o mais aberto possível por 10 s, como no item de abrir e fechar a mão da MDS-UPDRS.</li></ol><p class="small"><b>O que dá para confiar:</b> contagem, frequência e ritmo; a amplitude é relativa à calibração do dia.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
+    <section id="como"><h2 style="margin:0 0 6px;font-size:22px">Como usar</h2><ol><li>Apoie o celular ou o computador parado, a uns 50 a 80 cm, e mostre a mão com a palma virada para a câmera, com luz de frente.</li><li>O jogo pede para abrir a mão ao máximo e depois fechar: é a calibração de hoje.</li><li><b>Treino:</b> siga o ABRA e FECHE na tela; cada ciclo completo conta.</li><li><b>Avaliação:</b> abra e feche a mão o mais rápido e o mais aberto possível por 10 s, como no item de abrir e fechar a mão da MDS-UPDRS.</li></ol><p class="small"><b>O que dá para confiar:</b> contagem, frequência e ritmo; a amplitude é relativa à calibração do dia.</p><p class="small"><b>Visual Músculos:</b> os músculos e os ossos da mão e do antebraço aparecem em 3D sobre cada mão, com os dedos seguindo os pontos da câmera, e mudam de cor (laranja quando encurtam fazendo força, roxo quando freiam o movimento, amarelo quando seguram parados). Na pinça, os músculos do polegar (tenar), o adutor do polegar e os interósseos seguram os dedos juntos; ao abrir e fechar a mão, os flexores fecham e os extensores abrem. A cor mostra o que costuma trabalhar em cada fase: é uma ilustração para explicar o movimento, não uma medida da força nem da atividade do músculo. O antebraço acompanha a mão, porque a câmera não vê o cotovelo. Na primeira vez baixa cerca de 600 kB de modelo.</p><p class="small">Anatomia do visual Músculos: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/">BodyParts3D</a>, © The Database Center for Life Science, licenciado sob <a href="https://creativecommons.org/licenses/by/4.0/deed.pt_BR">CC Atribuição 4.0 Internacional</a>. Modificado pelo Lab.EITA/UFG: só alguns músculos e ossos, malha simplificada e presa a um esqueleto para seguir a câmera.</p><p class="small">Uso clínico sob supervisão profissional. Protótipo sem validação clínica.</p></section>
   </div>
   <form id="cfg" autocomplete="off">
       <h2>Ajustes do exercício</h2>
       <label>Identificação (opcional)<small>Use um código, por exemplo P01. Não coloque nome.</small><input type="text" id="pid" maxlength="24"></label>
       <label>Modo<select id="modo"><option value="treino">Treino: abrir e fechar guiado</option><option value="avaliacao">Avaliação: abrir e fechar (10 s)</option></select></label>
       <div class="two"><label>Mão<select id="mao"><option value="D">Direita</option><option value="E">Esquerda</option><option value="A">As duas, uma de cada vez</option></select></label><label id="durBox">Duração<select id="dur"><option value="60">1 min</option><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label></div><span id="permBox" hidden><select id="perm"><option value="0">0</option></select></span><span id="tamBox" hidden><select id="tam"><option value="0.35">0</option></select></span>
+      <label>Visual<small>Realidade mista: o vídeo da câmera com os pontos da mão e os gráficos ao vivo. Músculos: os músculos e os ossos da mão e do antebraço em 3D sobre cada mão, com as cores de cada fase.</small><select id="ver"><option value="mr">Realidade mista (técnico)</option><option value="musc">Músculos (anatomia)</option></select></label>
       <div class="two"><label>Informações na tela<small>Completas para o terapeuta; essenciais para o paciente; esmaecer some a cada 30 s.</small><select id="hud"><option value="completo">Completas</option><option value="simples">Essenciais</option><option value="esmaecer">Esmaecer</option></select></label>
       <label class="chk" style="align-self:end"><input type="checkbox" id="rosto"> Borrar o rosto no vídeo</label></div>
       <label class="chk"><input type="checkbox" id="voz" checked> Instruções faladas</label>
@@ -680,10 +681,10 @@ const G={phase:'idle'};
 const NM={E:'esquerda',D:'direita'};
 const sig=s=>KIND==='pinca'?pinchD(s):openness(s);
 const GAME={jogo:KIND==='pinca'?'Pinça na Câmera':'Preensão na Câmera',key:KIND==='pinca'?'eitaPincaCam':'eitaPreensaoCam',track:'hand',
-  ids:['modo','mao','dur','perm','tam','hud','rosto','modelo','voz','som','pid'],
+  ids:['modo','mao','dur','perm','tam','ver','hud','rosto','modelo','voz','som','pid'],
   demoNote:'Teste sem câmera: mova o mouse (ou o dedo) para levar a mão; segure o botão do mouse (ou a tecla Espaço) para '+(KIND==='pinca'?'fazer a pinça':'fechar a mão')+'. A tecla T simula batidas rápidas.',
   outs(){const av=$('modo').value==='avaliacao';$('durBox').hidden=av;$('permBox').hidden=av||KIND!=='pinca';$('tamBox').hidden=av||KIND!=='pinca'},
-  readCfg(){return{modo:$('modo').value,mao:$('mao').value,dur:+$('dur').value,perm:+$('perm').value,tam:+$('tam').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
+  readCfg(){return{modo:$('modo').value,mao:$('mao').value,dur:+$('dur').value,perm:+$('perm').value,tam:+$('tam').value,ver:$('ver').value,hud:$('hud').value,rosto:$('rosto').checked,voz:$('voz').checked,som:$('som').checked}},
   begin(cfg){Object.assign(G,{cfg,phase:'setup',okT:0,t:0,seq:cfg.mao==='A'?['D','E']:[cfg.mao],si:0,cal:{},acc:[],hist:[],rows:[],trials:[],orb:null,n:0,hits:0,playT:0,closed:false,peak:0,lastClose:0,taps:[],cyc:[]});
     DEMOH.kind=KIND;DEMOH.side=G.seq[0];DEMOH.two=false;DEMOH.auto=0;STYLE='hud';
     say(KIND==='pinca'?'Vamos treinar a pinça. Mostre a mão para a câmera, com a palma virada para ela.':'Vamos treinar abrir e fechar a mão. Mostre a mão para a câmera, com a palma virada para ela.')},
@@ -716,7 +717,7 @@ function frame(x,W,H,dt,now,running){TOON.t=now/1000;STYLE='hud';const cv=cover(
   hudBackground(x,cv,W,H,{rosto:G.cfg&&G.cfg.rosto});
   if(!running){hPanel(x,W/2-U*40,H*.28,U*80,U*30,'',U);hBig(x,GAME.jogo,W/2,H*.28+U*10,U*6.5,HUDC.cy);hText(x,KIND==='pinca'?'Pinça de polegar e indicador, com a câmera':'Abrir e fechar a mão, com a câmera',W/2,H*.28+U*19,{a:'center',s:Math.round(U*3)});hText(x,'Ligue a câmera ou use “Testar sem câmera”.',W/2,H*.28+U*25,{a:'center',s:Math.round(U*2.4),c:'#8FB8C8',glow:false});return}
   const s=G.seq[G.si];DEMOH.side=s;const H_=CAM.Hs&&CAM.Hs[s];
-  for(const k of['E','D'])if(CAM.Hs&&CAM.Hs[k])drawHandHud(x,cv,k,{U,col:k===s?HUDC.am:HUDC.cyD,hi:KIND==='pinca'?[4,8]:[8,12,16,20]});
+  if(!maosOu(x,W,H,cv,dt,U,T0))for(const k of['E','D'])if(CAM.Hs&&CAM.Hs[k])drawHandHud(x,cv,k,{U,col:k===s?HUDC.am:HUDC.cyD,hi:KIND==='pinca'?[4,8]:[8,12,16,20]});
   if(G.phase==='setup'){const items=[{n:`Mão ${NM[s]} na imagem`,ok:!!H_},{n:'Mão inteira, com os dedos',ok:!!H_&&hp(s,0).y<CAM.vh*.97&&hp(s,12).y>CAM.vh*.03},{n:'Distância',ok:!!H_&&hSize(s)>CAM.vh*.07&&hSize(s)<CAM.vh*.35,msg:H_&&hSize(s)<=CAM.vh*.07?'Aproxime a mão da câmera':H_&&hSize(s)>=CAM.vh*.35?'Afaste um pouco a mão':''}];
     const ok=items.every(i=>i.ok);G.okT=ok?G.okT+dt:0;hChecklist(x,U*2,T0,U,'Mostre a mão '+NM[s],items,W);
     if(G.okT>1){G.phase='calOpen';G.t=0;G.acc=[];say(KIND==='pinca'?'Abra bem a pinça, afastando o polegar do indicador.':'Abra a mão o máximo que conseguir, com os dedos esticados.')}
@@ -778,7 +779,7 @@ function hudMaos(x,W,H,U,T0,cv,now,s,p,th){const aid=G.cfg.hud!=='esmaecer'||G.c
   const w0=toScr(CAM.Hs[s][0],cv),gx=w0.x+(s==='E'?-U*9:U*6),gy=w0.y-U*22,gh=U*20;x.save();x.fillStyle=HUDC.bg;x.fillRect(gx-U*.6,gy-U*.6,U*3.2,gh+U*1.2);
   x.fillStyle='rgba(143,184,200,.25)';x.fillRect(gx,gy,U*2,gh);const pp=clamp(p,0,110)/110;x.fillStyle=G.closed?HUDC.ok:HUDC.am;x.fillRect(gx,gy+gh*(1-pp),U*2,gh*pp);
   for(const t of th){const yy=gy+gh*(1-t/110);x.fillStyle='#EAF9FF';x.fillRect(gx-U*.8,yy-1,U*3.6,2)}x.restore();hText(x,Math.round(p)+'%',gx+U,gy-U*1.6,{a:'center',s:Math.round(U*2.3),w:800});
-  if(lvl==='simples')return;
+  if(lvl==='simples'||G.cfg.ver==='musc')return;
   const pw=Math.min(W*.24,U*36);hPanel(x,U*2,T0+U*13,pw,U*22,KIND==='pinca'?'Abertura da pinça':'Abertura da mão',U);
   hSpark(x,U*3.5,T0+U*19,pw-U*3,U*12.5,G.hist,-5,115,{span:av?10:8,c:HUDC.am,lines:[{v:th[1],c:HUDC.ok,l:'aberta'},{v:th[0],c:'rgba(143,184,200,.6)',l:'fechada'}]});
   const T=G.taps,rx=W-pw-U*2,el=Math.max(.5,(now-G.t0)/1000),amps=T.slice(-6).map(t=>t.amp),ma=amps.length?amps.reduce((a,b)=>a+b,0)/amps.length:null;
@@ -787,6 +788,15 @@ function hudMaos(x,W,H,U,T0,cv,now,s,p,th){const aid=G.cfg.hud!=='esmaecer'||G.c
     .forEach(([k,v],i)=>hStat(x,rx+U*2,T0+U*19.5+i*U*6.3,k,v,U,null,pw-U*4));
   const bw=Math.min(W*.4,U*56),by=H-U*13;hPanel(x,W/2-bw/2,by,bw,U*11.5,av?'Amplitude de cada batida':'Últimos tempos',U);
   hBars(x,W/2-bw/2+U*2,by+U*5,bw-U*4,U*5.2,av?T.slice(-14).map(t=>({v:clamp(t.amp,0,110)})):G.rows.slice(-14).map(r=>({v:r.t,ok:r.ok!==false,c:r.ok===false?'#8FB8C8':HUDC.cy})),{n:14,max:av?110:Math.max(3,...G.rows.map(r=>r.t))})}
+
+/* ===== visual Músculos: a mão e o antebraço em 3D sobre cada mão (modelos/maos.mjs; BodyParts3D, © DBCLS, CC BY 4.0) =====
+   A fase vem da própria mão (fechando, abrindo, fechada, pinça, aberta); é ilustração, não medida. */
+const MAOS={st:'off',M:null};
+function maosInit(){if(MAOS.st!=='off')return;MAOS.st='carregando';import('./modelos/maos.mjs').then(m=>m.carregarMaos()).then(M=>{MAOS.M=M;MAOS.st='pronto'}).catch(e=>{MAOS.st='erro';console.error(e)})}
+/* no visual Músculos, desenha as mãos em 3D no lugar dos pontos e, depois de arrumar a posição, o painel à direita; true se desenhou */
+function maosOu(x,W,H,cv,dt,U,T0,maos){if(!G.cfg||G.cfg.ver!=='musc')return false;if(MAOS.st==='off')maosInit();
+  if(MAOS.st==='pronto'&&MAOS.M.desenhar(x,W,H,maos||CAM.Hs,p=>toScr(p,cv),dt,{largura:cv.w})){if(G.phase!=='setup'){const w=Math.min(W*.27,U*42);MAOS.M.legenda(x,W-w-U*2,T0+U*14,w,U,{hPanel,hText,HUDC})}return true}
+  if(MAOS.st!=='pronto')hText(x,MAOS.st==='erro'?'Não consegui carregar a anatomia: mostrando os pontos':'Carregando a anatomia…',W/2,H-U*3,{a:'center',s:Math.round(U*2.2),c:MAOS.st==='erro'?HUDC.am:HUDC.cy});return false}
 
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */

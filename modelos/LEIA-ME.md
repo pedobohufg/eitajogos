@@ -16,3 +16,11 @@ Músculos e ossos usados no visual Músculos dos jogos com câmera: Levanta no B
 O BodyParts3D não traz o reto do abdome; no jogo, o oblíquo externo faz o papel dos músculos do abdome.
 
 O crédito acima tem de acompanhar o modelo em qualquer cópia. No jogo, ele aparece no painel dos músculos e na seção "Como usar".
+
+## maos-bp3d.json
+
+A mão e o antebraço direitos usados no visual Músculos dos jogos de mão: Pinça, Preensão, Espelho e Mão Firme. O código está em `maos.mjs`, nesta pasta.
+
+**Fonte:** a mesma do `musculos-bp3d.json` (BodyParts3D, © The Database Center for Life Science, CC BY 4.0).
+
+**O que o Lab.EITA/UFG mudou:** escolheu os flexores e extensores do punho e dos dedos, o flexor longo e os extensores do polegar, os músculos tenares e hipotenares, o adutor do polegar, os interósseos, os lumbricais e o braquiorradial, com o rádio, a ulna e os ossos da mão; simplificou as malhas (até 1.400 vértices por músculo do antebraço, 800 pelos outros, 400 por osso do antebraço e 250 por osso da mão); passou para metros com y para cima; e calculou as juntas (punho, base, meio e ponta de cada dedo) pelas pontas de cada osso. O jogo espelha a mão direita para fazer a esquerda.

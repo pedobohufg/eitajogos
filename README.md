@@ -80,4 +80,4 @@ Análises biomecânicas acrescentadas: suavidade (SPARC), tempo de reação e re
 
 ## Créditos de terceiros
 
-- **Anatomia do visual Músculos (jogos com câmera de corpo inteiro e de braço):** BodyParts3D, © The Database Center for Life Science, licenciado sob CC Atribuição 4.0 Internacional (https://creativecommons.org/licenses/by/4.0/). O arquivo `modelos/musculos-bp3d.json` foi modificado pelo Lab.EITA/UFG: só alguns músculos e ossos do lado direito (o lado esquerdo é espelhado no jogo), malha simplificada, em metros e com o eixo y para cima. Detalhes em `modelos/LEIA-ME.md`.
+- **Anatomia do visual Músculos (todos os jogos com câmera):** BodyParts3D, © The Database Center for Life Science, licenciado sob CC Atribuição 4.0 Internacional (https://creativecommons.org/licenses/by/4.0/). Os arquivos `modelos/musculos-bp3d.json` e `modelos/maos-bp3d.json` foram modificados pelo Lab.EITA/UFG: só alguns músculos e ossos do lado direito (o lado esquerdo é espelhado no jogo), malha simplificada, em metros e com o eixo y para cima. Detalhes em `modelos/LEIA-ME.md`.
