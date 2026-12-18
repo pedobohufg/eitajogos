@@ -847,9 +847,27 @@ $('bCam').onclick=async()=>{if(GAME.guard){const g=GAME.guard();if(g){note(g);re
   try{await camStart($('modelo')?$('modelo').value:'lite',GAME.track||'pose');note('Câmera ligada. Nada do vídeo sai deste aparelho.');go()}
   catch(e){camStop();note(errMsg(e))}finally{$('bCam').disabled=$('bDemo').disabled=false}};
 $('bDemo').onclick=()=>{audioInit();demoStart(GAME.track||'pose');note(GAME.demoNote);go()};
-function go(){saveCfg();const cfg=GAME.readCfg();AUD.on=cfg.som;AUD.voz=cfg.voz;RUN={cfg,src:CAM.src};$('rep').hidden=true;qcStart();GAME.begin(cfg);ui(true);cvs.focus({preventScroll:true})}
+function go(){saveCfg();const cfg=GAME.readCfg();AUD.on=cfg.som;AUD.voz=cfg.voz;RUN={cfg,src:CAM.src};$('rep').hidden=true;
+  /* com a câmera, o jogo só começa quando a pessoa já está no lugar e dá o sinal: uma mão levantada acima da cabeça
+     (nos jogos de mão, a mão parada na imagem). Assim a leitura não começa enquanto ela ainda se ajeita. */
+  if(CAM.src==='cam'){RUN.espera={t:0};say(GAME.track==='hand'?'Quando estiver pronto, mostre a mão para a câmera e deixe parada.':'Vá para o seu lugar. Quando estiver pronto, levante uma mão acima da cabeça.')}else comecar();
+  ui(true);cvs.focus({preventScroll:true})}
+function comecar(){if(!RUN)return;RUN.espera=null;qcStart();GAME.begin(RUN.cfg)}
+/* tela de espera: o vídeo, o esqueleto (ou as mãos) e o aviso; 1 segundo de sinal começa o jogo */
+function espera(x,W,H,dt,now){const cv=cover(W,H),U=Math.min(W,H)/100,T0=60*(W/(cvs.clientWidth||W)),E=RUN.espera,mao=GAME.track==='hand';STYLE='hud';TOON.t=now/1000;
+  hudBackground(x,cv,W,H,{rosto:RUN.cfg&&RUN.cfg.rosto});let ok=false,alvo=null;
+  if(mao){for(const s of Object.keys(CAM.Hs||{})){drawHandHud(x,cv,s,{U});ok=true;alvo=toScr(CAM.Hs[s][0],cv)}}
+  else{hSkeleton(x,cv,{U});if(CAM.P&&vis(0,.3))for(const[w,o]of[[15,11],[16,12]])if(vis(w,.5)&&vis(o,.5)&&L(w).y<L(0).y){ok=true;alvo=toScr(L(w),cv)}}
+  E.t=ok?E.t+dt:Math.max(0,E.t-dt*2);
+  hBanner(x,W,T0,U,mao?'Mostre a mão para começar':'Levante uma mão para começar',mao?'Deixe a mão parada na imagem por 1 segundo.':'Vá para o seu lugar. Depois levante uma mão acima da cabeça por 1 segundo.');
+  hText(x,'Quem acompanha também pode tocar na tela ou apertar Espaço.',W/2,H-U*4,{a:'center',s:Math.round(U*2),c:'#8FB8C8',glow:false});
+  if(alvo&&E.t>0){x.save();x.strokeStyle=HUDC.ok;x.lineWidth=U*.8;x.lineCap='round';x.beginPath();x.arc(alvo.x,alvo.y,U*5,-Math.PI/2,-Math.PI/2+Math.min(1,E.t)*Math.PI*2);x.stroke();x.restore()}
+  $('cEstado').textContent='Esperando o sinal';
+  if(E.t>=1){beep(880,.15);comecar()}}
+cvs.addEventListener('click',()=>{if(RUN&&RUN.espera)comecar()});
+addEventListener('keydown',e=>{if(RUN&&RUN.espera&&(e.code==='Space'||e.code==='Enter')&&!(e.target.closest&&e.target.closest('input,select,textarea,button'))){e.preventDefault();comecar()}});
 $('bStop').onclick=()=>finish(true);
-function finish(manual){if(!RUN)return;const rec=GAME.stop(manual);camStop();RUN=null;ui(false);try{speechSynthesis.cancel()}catch(e){}
+function finish(manual){if(!RUN)return;if(RUN.espera){camStop();RUN=null;ui(false);try{speechSynthesis.cancel()}catch(e){}note('Sessão interrompida antes de começar.');return}const rec=GAME.stop(manual);camStop();RUN=null;ui(false);try{speechSynthesis.cancel()}catch(e){}
   const qc=qcEnd();if(rec){rec.pid=$('pid').value.trim();rec.data=new Date().toISOString();rec.jogo=GAME.jogo;rec.qc=qc;if(rec.m)rec.m.qc=qc.nivel==='boa'?2:qc.nivel==='aceitável'?1:0;GAME.report(rec);try{clinBlock(rec)}catch(e){console.error(e)}$('rep').hidden=false;histSave(rec);note(rec.local==='demo'?'Teste sem câmera terminado. O relatório fica marcado como teste.':'Sessão terminada. O relatório está abaixo.')}
   else note('Sessão interrompida antes de começar o exercício.')}
 /* teste sem câmera: o mouse ou o dedo move o braço do boneco */
@@ -859,9 +877,9 @@ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,sele
 addEventListener('keyup',e=>{if(CAM.src==='demo'&&GAME.key_)GAME.key_(e,false)});
 /* laço */
 function loop(now){const dt=Math.min(.1,(now-lastT)/1000);lastT=now;const {W,H}=fitCanvas(cvs);
-  requestAnimationFrame(loop);try{if(RUN){camTick(now);qcTick(now)}GAME.frame(ctx,W,H,dt,now,!!RUN);marca(ctx,W,H)}catch(e){ctx.restore&&ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;if(!loop.err){loop.err=1;console.error(e)}}}
+  requestAnimationFrame(loop);try{if(RUN){camTick(now);if(!RUN.espera)qcTick(now)}if(RUN&&RUN.espera)espera(ctx,W,H,dt,now);else GAME.frame(ctx,W,H,dt,now,!!RUN);marca(ctx,W,H)}catch(e){ctx.restore&&ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;if(!loop.err){loop.err=1;console.error(e)}}}
 requestAnimationFrame(loop);
-addEventListener('visibilitychange',()=>{if(document.hidden&&RUN&&GAME.pause)GAME.pause()});
+addEventListener('visibilitychange',()=>{if(document.hidden&&RUN&&!RUN.espera&&GAME.pause)GAME.pause()});
 
 /* marca discreta do Lab.EITA e da UFG no canto inferior esquerdo da cena */
 const MARCA=[...document.querySelectorAll('.logos img')];

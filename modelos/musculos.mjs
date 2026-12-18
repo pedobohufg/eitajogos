@@ -77,7 +77,7 @@ class Musculos {
     }
     /* estado da leitura dos pontos */
     this.ang = { D: { T: { fl: 5, ab: 0 }, C: { fl: 0, ab: 0 }, P: { fl: 0, ab: 0 }, F: { fl: 0, ab: 0 } }, E: { T: { fl: 5, ab: 0 }, C: { fl: 0, ab: 0 }, P: { fl: 0, ab: 0 }, F: { fl: 0, ab: 0 } } };
-    this.ref = { coxa: 0, perna: 0 }; this.esc = 0; this.fwd = 1; this.vista = 'lado'; this.cores = new T.Color();
+    this.ref = { coxa: 0, perna: 0 }; this.amostras = { coxa: [], perna: [] }; this.relogio = 0; this.esc = 0; this.fwd = 1; this.vista = 'lado'; this.cores = new T.Color();
   }
   /* peso de cada segmento pela altura do vértice no modelo em pé: tronco, coxa, perna, pé */
   pesos(y) {
@@ -113,14 +113,21 @@ class Musculos {
   }
   /* lê a pose nos pontos (em pixels pela função tela); devolve a âncora (centro do quadril na tela) ou null */
   lerPontos(P, tela, dt, o = {}) {
-    if (!P) return null; const v = (i, t = .4) => P[i] && P[i].v >= t, S = i => tela(P[i]), suave = 1 - Math.exp(-dt / (o.suave || .08));
+    if (!P) return null; const agora = performance.now(); if (this.ultimo && agora - this.ultimo > 1000) { this.amostras = { coxa: [], perna: [] }; this.esc = 0; } this.ultimo = agora;
+    const v = (i, t = .4) => P[i] && P[i].v >= t, S = i => tela(P[i]), suave = 1 - Math.exp(-dt / (o.suave || .08));
     if (!v(23, .45) || !v(24, .45)) return null;
     const q1 = S(23), q2 = S(24), qc = { x: (q1.x + q2.x) / 2, y: (q1.y + q2.y) / 2 }, temOmbros = v(11, .45) && v(12, .45), oc = temOmbros ? { x: (S(11).x + S(12).x) / 2, y: (S(11).y + S(12).y) / 2 } : null;
     const larg = temOmbros ? Math.abs(S(11).x - S(12).x) : Math.abs(q1.x - q2.x) * 1.6, alt = oc ? Math.abs(qc.y - oc.y) : larg, tronco = oc ? Math.hypot(qc.x - oc.x, qc.y - oc.y) : 0;
     const frente = o.vista ? o.vista === 'frente' : larg > .5 * alt; this.vista = frente ? 'frente' : 'lado';
-    const dec = Math.exp(-dt * .02), segs = [];
+    /* tamanho de cada segmento: o percentil 90 dos últimos 4 segundos (o maior tamanho "esticado", sem guardar
+       o de quando a pessoa ainda estava perto da câmera); parado mais de 1 s, recomeça */
+    this.relogio += dt; const segs = [];
     for (const L of ['D', 'E']) { const I = IDX[L]; if (v(I.q) && v(I.j)) segs.push(['coxa', Math.hypot(S(I.j).x - S(I.q).x, S(I.j).y - S(I.q).y)]); if (v(I.j) && v(I.t)) segs.push(['perna', Math.hypot(S(I.t).x - S(I.j).x, S(I.t).y - S(I.j).y)]); }
-    for (const k of ['coxa', 'perna']) { this.ref[k] *= dec; for (const [n, l] of segs) if (n === k) this.ref[k] = Math.max(this.ref[k], l); }
+    for (const k of ['coxa', 'perna']) {
+      const a = this.amostras[k]; for (const [n, l] of segs) if (n === k) a.push([this.relogio, l]);
+      while (a.length && a[0][0] < this.relogio - 4) a.shift();
+      if (a.length) { const o = a.map(p => p[1]).sort((p, q) => p - q); this.ref[k] = o[Math.min(o.length - 1, Math.floor(o.length * .9))]; } else this.ref[k] = 0;
+    }
     if (!this.ref.perna && this.ref.coxa) this.ref.perna = this.ref.coxa * this.Lperna / this.Lcoxa;
     if (!this.ref.coxa && this.ref.perna) this.ref.coxa = this.ref.perna * this.Lcoxa / this.Lperna;
     /* escala pelas pernas (o maior tamanho visto de cada segmento); se elas ainda não apareceram esticadas
@@ -157,7 +164,8 @@ class Musculos {
         ajusta(A.F, 'fl', 0); ajusta(A.F, 'ab', A.P.ab);
       }
     }
-    this.tela = { qc, oc, t: { D: v(IDX.D.t, .3) ? S(IDX.D.t) : null, E: v(IDX.E.t, .3) ? S(IDX.E.t) : null } };
+    const pt = (i, t) => v(i, t) ? S(i) : null;
+    this.tela = { qc, oc, t: { D: pt(IDX.D.t, .3), E: pt(IDX.E.t, .3) }, j: { D: { q: pt(IDX.D.q, .45), j: pt(IDX.D.j, .4), t: pt(IDX.D.t, .35) }, E: { q: pt(IDX.E.q, .45), j: pt(IDX.E.j, .4), t: pt(IDX.E.t, .35) } } };
     return { ancora: qc, vista: this.vista };
   }
   /* músculos pela própria pose, sem saber o jogo: sentado, levantar e sentar, em pé, apoio num pé, perna no ar,
@@ -222,12 +230,19 @@ class Musculos {
     const lido = this.lerPontos(P, tela, dt, o); if (!lido) return false;
     if (o.ajustar) o.ajustar(this.ang, this.vista);
     if (o.automatico) this.titulo = this.automatico(dt);
-    for (const L of ['D', 'E']) { this.segmentos(L); this.deformar(L); }
+    const jt = {}; for (const L of ['D', 'E']) { jt[L] = this.segmentos(L); this.deformar(L); }
     this.atualizarCores(dt);
     const c = this.ren.domElement; if (c.width !== W || c.height !== H) { this.ren.setSize(W, H, false); this.cam.right = W; this.cam.bottom = -H; this.cam.updateProjectionMatrix(); }
     const r = this.raiz; r.rotation.set(0, this.vista === 'lado' ? this.fwd * Math.PI / 2 : 0, 0); r.scale.set(-this.esc, this.esc, this.esc); r.position.set(0, 0, 0); r.updateMatrixWorld(true);
-    const p = this.C0.clone().applyMatrix4(this.lados.D.seg[0]).applyMatrix4(r.matrixWorld);
-    r.position.set(lido.ancora.x - p.x, -lido.ancora.y - p.y, 0);
+    /* encaixe: a translação que melhor põe quadris, joelhos e tornozelos do modelo sobre os pontos da pessoa
+       (o quadril pesa mais); sem pontos das pernas, o centro do quadril */
+    let sx = 0, sy = 0, sw = 0;
+    for (const L of ['D', 'E']) for (const [k, w] of [['q', 2], ['j', 1], ['t', 1]]) {
+      const alvo = this.tela.j[L][k]; if (!alvo) continue; const m = (k === 'q' ? jt[L].H : k === 'j' ? jt[L].K : jt[L].A).clone();
+      if (L === 'E') m.x = -m.x; m.applyMatrix4(r.matrixWorld); sx += w * (alvo.x - m.x); sy += w * (-alvo.y - m.y); sw += w;
+    }
+    if (sw) r.position.set(sx / sw, sy / sw, 0);
+    else { const p = this.C0.clone().applyMatrix4(this.lados.D.seg[0]).applyMatrix4(r.matrixWorld); r.position.set(lido.ancora.x - p.x, -lido.ancora.y - p.y, 0); }
     this.ren.render(this.cena, this.cam); x.drawImage(c, 0, 0, W, H); return true;
   }
   /* painel "quem está trabalhando agora" com as funções de desenho do jogo; porLado mostra direito e esquerdo */
