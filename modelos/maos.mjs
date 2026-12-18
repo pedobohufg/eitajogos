@@ -80,7 +80,7 @@ class Maos {
     for (const L of ['D', 'E']) {
       const g = new T.Group(); this.cena.add(g);
       const mao = { g, partes: [], mats: {}, seg: Array.from({ length: NS }, () => new T.Matrix4()), nm: Array.from({ length: NS }, () => new T.Matrix3()), ativ: {}, tipo: {}, alvo: {},
-        dir: this.dir0.map(d => d.clone()), R: new T.Matrix4(), esc: 0, amostras: [], est: { c: 0, vc: 0 }, visto: false };
+        dir: this.dir0.map(d => d.clone()), pts: Array.from({ length: 21 }, () => new T.Vector3()), R: new T.Matrix4(), esc: 0, amostras: [], est: { c: 0, vc: 0 }, visto: false };
       for (const gr of ORDEM) { mao.ativ[gr] = .04; mao.tipo[gr] = 'rep'; }
       for (const p of partes) {
         const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(Float32Array.from(p.pos), 3)); geo.setIndex(new T.BufferAttribute(p.idx, 1)); geo.computeVertexNormals();
@@ -93,16 +93,20 @@ class Maos {
     this.cor = new T.Color(); this.titulo = '';
   }
   base(a, b) { const T = this.T, x = a.clone().normalize(), z = new T.Vector3().crossVectors(x, b).normalize(), y = new T.Vector3().crossVectors(z, x); return new T.Matrix4().makeBasis(x, y, z); }
-  /* pose: a palma gira toda; cada falange gira da direção em repouso para a lida, a partir do ponto onde a anterior terminou */
+  /* pose: a palma gira toda; cada falange vai de uma junta lida à outra (gira e estica ao longo do osso),
+     para a ponta de cada dedo cair na ponta lida e a pinça fechar quando os dedos se tocam */
   segmentos(L) {
     const T = this.T, m = this.maos[L], J = this.J, t = v => new T.Matrix4().makeTranslation(v.x, v.y, v.z), em = (M, R, piv, novo) => M.copy(t(novo)).multiply(R).multiply(t(piv.clone().negate()));
     em(m.seg[1], m.R, J.punho, J.punho); em(m.seg[0], m.R, J.punho, J.punho);
     const fim = [];
     SEG.forEach(([n, a, b], s) => {
       if (s < 2) { fim[s] = J[b].clone().applyMatrix4(m.seg[s]); return; }
-      const pai = PAI[s], inicio = J[a].clone().applyMatrix4(m.seg[pai]);
-      const R = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(this.dir0[s], m.dir[s]));
-      em(m.seg[s], R, J[a], inicio); fim[s] = J[b].clone().applyMatrix4(m.seg[s]);
+      const pts = SEG[s][3], inicio = J.punho.clone().add(m.pts[pts[0]]), alvo = J.punho.clone().add(m.pts[pts[1]]), d = alvo.clone().sub(inicio), L0 = J[b].distanceTo(J[a]);
+      const k = clamp(d.length() / L0, .6, 1.6), d0 = this.dir0[s], dn = d.lengthSq() > 1e-12 ? d.normalize() : m.dir[s];
+      const R = new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(d0, dn));
+      /* estica só ao longo do osso: I + (k - 1) d0 d0ᵀ */
+      const E = new T.Matrix4().set(1 + (k - 1) * d0.x * d0.x, (k - 1) * d0.x * d0.y, (k - 1) * d0.x * d0.z, 0, (k - 1) * d0.y * d0.x, 1 + (k - 1) * d0.y * d0.y, (k - 1) * d0.y * d0.z, 0, (k - 1) * d0.z * d0.x, (k - 1) * d0.z * d0.y, 1 + (k - 1) * d0.z * d0.z, 0, 0, 0, 0, 1);
+      em(m.seg[s], R.multiply(E), J[a], inicio); fim[s] = J[b].clone().applyMatrix4(m.seg[s]);
     });
     return fim;
   }
@@ -134,7 +138,11 @@ class Maos {
     const agora = performance.now() / 1000, d2 = (i, j) => Math.hypot(S[j].x - S[i].x, S[j].y - S[i].y), e = Math.max(d2(0, 9) / this.Lpalma, d2(5, 17) / this.Llargura);
     m.amostras.push([agora, e]); while (m.amostras.length && m.amostras[0][0] < agora - 4) m.amostras.shift();
     const ord = m.amostras.map(a => a[1]).sort((a, b) => a - b), ref = ord[Math.min(ord.length - 1, Math.floor(ord.length * .9))];
-    m.esc = m.visto && m.esc ? lerp(m.esc, ref, suave * .5) : ref; m.visto = true;
+    const primeira = !m.visto; m.esc = m.visto && m.esc ? lerp(m.esc, ref, suave * .5) : ref; m.visto = true;
+    for (let i = 1; i < 21; i++) {
+      const wx = S[i].x - S[0].x, wy = -(S[i].y - S[0].y), wz = lz && P[i].z != null && P[0].z != null ? -(P[i].z - P[0].z) * lz : 0;
+      const alvo = new T.Vector3(L === 'D' ? -wx : wx, wy, wz).divideScalar(m.esc || 1); if (primeira) m.pts[i].copy(alvo); else m.pts[i].lerp(alvo, suave);
+    }
     /* mão fechando ou abrindo: dobra média dos dedos em relação à palma; pinça: polegar perto do indicador */
     const eixo = dir(0, 9); let dobra = 0;
     for (const k of [2, 3, 4, 5]) { const b = (k - 1) * 4 + 1, a1 = dir(b, b + 1), a2 = dir(b + 1, b + 2), a3 = dir(b + 2, b + 3); dobra += Math.acos(clamp(eixo.dot(a1), -1, 1)) + Math.acos(clamp(a1.dot(a2), -1, 1)) + Math.acos(clamp(a2.dot(a3), -1, 1)); }
