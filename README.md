@@ -15,7 +15,7 @@ São jogos para reabilitar, incluir e conscientizar. Funcionam no navegador e no
 | EITA! Bimanual | `eita-bimanual.html` | Coordenação entre as duas mãos: carregar a bandeja nivelada |
 | EITA! Espelho | `eita-espelho.html` | Terapia do espelho: a mão saudável se move e o paciente vê o reflexo dela no lugar da mão afetada (tocar luzes, abrir e fechar, pinça dedo a dedo) |
 | EITA! Alcance na Câmera | `eita-alcance-camera.html` | Alcance do braço, sentado, com a câmera: colher frutas a partir do alcance medido no início; avisa quando o tronco compensa; mede suavidade (SPARC), tempo de reação e retidão de cada alcance |
-| EITA! Levanta no Bairro | `eita-levanta.html` | Sentar e levantar com a câmera: treino e testes de 5 vezes e de 30 segundos; cada levantada enfeita a rua para a festa |
+| EITA! Levanta no Bairro | `eita-levanta.html` | Sentar e levantar com a câmera: treino e testes de 5 vezes e de 30 segundos; cada levantada enfeita a rua para a festa. Três visuais: realidade mista, cartoon e músculos em 3D sobre o corpo |
 | EITA! Amplitude na Câmera | `eita-amplitude-camera.html` | Ombro e cotovelo com a câmera: treino até a marca e avaliação do ângulo máximo em 3 tentativas |
 | EITA! Pinça na Câmera | `eita-pinca-camera.html` | Pinça com rastreamento das mãos: pegar pontos de luz e teste de batidas de dedo de 10 s |
 | EITA! Preensão na Câmera | `eita-preensao-camera.html` | Abrir e fechar a mão: treino guiado e teste de 10 s |
@@ -77,3 +77,7 @@ Todos os relatórios dos jogos com câmera trazem:
 - **Impressão ou PDF** só do relatório, com rodapé de identificação.
 
 Análises biomecânicas acrescentadas: suavidade (SPARC), tempo de reação e retidão no Alcance na Câmera; inclinação do tronco em cada levantada no Levanta no Bairro; compensações no pico (tronco, ombro subindo, cotovelo dobrado, braço fora do plano) no Amplitude na Câmera; regularidade do ritmo e altura do joelho na Marcha Estacionária; tempo da virada no Levanta e Anda; atraso e semelhança das curvas por correlação cruzada no Bimanual na Câmera; tempo para pegar, tempo de transporte e folga sobre a divisória na Caixa de Blocos.
+
+## Créditos de terceiros
+
+- **Anatomia do visual Músculos (Levanta no Bairro):** BodyParts3D, © The Database Center for Life Science, licenciado sob CC Atribuição 4.0 Internacional (https://creativecommons.org/licenses/by/4.0/). O arquivo `modelos/musculos-bp3d.json` foi modificado pelo Lab.EITA/UFG: só alguns músculos e ossos do lado direito (o lado esquerdo é espelhado no jogo), malha simplificada, em metros e com o eixo y para cima. Detalhes em `modelos/LEIA-ME.md`.
