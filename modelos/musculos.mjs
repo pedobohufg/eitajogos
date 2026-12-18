@@ -134,7 +134,10 @@ class Musculos {
   /* lê a pose nos pontos (em pixels pela função tela); devolve a âncora (centro do quadril na tela) ou null */
   lerPontos(P, tela, dt, o = {}) {
     if (!P) return null; const agora = performance.now(); if (this.ultimo && agora - this.ultimo > 1000) { this.amostras = { coxa: [], perna: [], braco: [], ante: [] }; this.esc = 0; } this.ultimo = agora;
-    const v = (i, t = .4) => P[i] && P[i].v >= t, S = i => tela(P[i]), suave = 1 - Math.exp(-dt / (o.suave || .08));
+    /* ponto que conta: visível e dentro da imagem (o MediaPipe inventa o quadril e os joelhos fora do quadro,
+       às vezes com visibilidade alta, quando a pessoa está sentada perto da câmera) */
+    const dentro = p => p.x > -.01 && p.x < 1.01 && p.y > -.01 && p.y < 1.01;
+    const v = (i, t = .4) => P[i] && P[i].v >= t && dentro(P[i]), S = i => tela(P[i]), suave = 1 - Math.exp(-dt / (o.suave || .08));
     const temQuadril = v(23, .45) && v(24, .45), temOmbros = v(11, .45) && v(12, .45); if (!temQuadril && !temOmbros) return null;
     const oc = temOmbros ? { x: (S(11).x + S(12).x) / 2, y: (S(11).y + S(12).y) / 2 } : null;
     /* sem o quadril na imagem (sentado perto da câmera), o tronco fica de pé, abaixo dos ombros */
@@ -162,6 +165,8 @@ class Musculos {
       eBracos = this.ref.braco && this.ref.ante ? (this.ref.braco + this.ref.ante) / (this.Lbraco + this.Lante) : 0, eOmbros = temOmbros ? Math.abs(S(11).x - S(12).x) / .32 : 0;
     /* sem as pernas: os braços (o maior tamanho visto) ou a largura dos ombros, a que for maior */
     let e = ePernas && (!eTronco || ePernas > eTronco * .6) ? ePernas : eTronco || ePernas || Math.max(eBracos, frente ? eOmbros : 0) || alt / .55;
+    /* de frente, a largura dos ombros segura a escala: o modelo nunca fica mais estreito que a pessoa */
+    if (frente && eOmbros) e = Math.max(e, eOmbros * .95);
     this.esc = this.esc ? lerp(this.esc, e, suave * .5) : e;
     const ajusta = (a, k, x) => { a[k] = lerp(a[k], x, suave); };
     if (!frente) {
