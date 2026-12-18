@@ -842,99 +842,27 @@ function hudLevanta(x,W,H,U,T0,cv,now){const lvl=G.cfg.hud,play=G.phase==='play'
   const bw=Math.min(W*.4,U*56),by=H-U*13;hPanel(x,W/2-bw/2,by,bw,U*11.5,'Tempo de cada levantada',U);
   hBars(x,W/2-bw/2+U*2,by+U*5,bw-U*4,U*5.2,R.slice(-14).map(r=>({v:r.tot})),{n:14,max:Math.max(3,...R.map(r=>r.tot))})}
 
-/* ===== modo Músculos: anatomia em 3D (BodyParts3D, © DBCLS, CC BY 4.0) presa aos pontos do corpo =====
-   O modelo é uma perna direita com pelve e tronco, espelhada para fazer a esquerda. Os ossos e músculos seguem
-   quatro segmentos (pé, perna, coxa e pelve com tronco), dobrados no tornozelo, no joelho e no quadril.
-   De lado: os ângulos vêm dos pontos (tornozelo, joelho, quadril, ombro). De frente: a pose vem da altura do quadril.
-   As cores mostram o que costuma trabalhar em cada fase do movimento; é ilustração, não medida. */
-const MUSC={st:'off',err:'',ang:{a:8,k:98,p:8},esc:0,fwd:1,fase:'sentado',vp:0,pAnt:null,tAnt:null,trAnt:null,ativ:{},modo:{}};
-const MUSC_URL='modelos/musculos-bp3d.json',THREE_URL='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const MUSC_NOMES={gmax:'Glúteo máximo',gmed:'Glúteo médio',rf:'Reto femoral',vl:'Vasto lateral',vm:'Vasto medial',vi:'Vasto intermédio',isquio:'Isquiotibiais',gastro:'Gastrocnêmio',soleo:'Sóleo',tib:'Tibial anterior',abd:'Oblíquo externo',eretores:'Eretores da espinha'};
-const MUSC_ORDEM=['gmax','gmed','rf','vl','vm','vi','isquio','gastro','soleo','tib','abd','eretores'];
+/* ===== visual Músculos: anatomia em 3D sobre o corpo (modelos/musculos.mjs; BodyParts3D, © DBCLS, CC BY 4.0) =====
+   As cores mostram o que costuma trabalhar em cada fase do sentar e levantar; é ilustração, não medida. */
+const MUSC={st:'off',M:null,fase:'sentado',vp:0,vt:0,pAnt:null,trAnt:null};
+function muscInit(){if(MUSC.st!=='off')return;MUSC.st='carregando';import('./modelos/musculos.mjs').then(m=>m.carregarMusculos()).then(M=>{MUSC.M=M;MUSC.st='pronto'}).catch(e=>{MUSC.st='erro';console.error(e)})}
 const MUSC_ALVO={sentado:{},
-  prep:{tib:.75,abd:.35,eretores:.35,rf:.3,vl:.15,vm:.15,vi:.15,gmax:.1},
+  prep:{tib:.75,abd:.35,eretores:.35,rf:.3,iliopsoas:.3,vl:.15,vm:.15,vi:.15,gmax:.1},
   sobe:{vl:1,vm:.95,vi:.95,rf:.8,gmax:.9,isquio:.55,eretores:.6,gmed:.4,soleo:.45,gastro:.35,tib:.35,abd:.15},
-  pe:{soleo:.3,gastro:.12,eretores:.15,gmed:.18,vl:.06},
+  pe:{soleo:.3,gastro:.12,eretores:.15,gmed:.18,vl:.06,fibular:.1},
   desce:{vl:.85,vm:.8,vi:.8,rf:.6,gmax:.6,isquio:.4,eretores:.5,tib:.5,soleo:.3,gastro:.2}};
-const MUSC_PREP={tib:'con',abd:'con',rf:'con',eretores:'exc',vl:'iso',vm:'iso',vi:'iso',gmax:'iso'};
+const MUSC_PREP={tib:'con',abd:'con',rf:'con',iliopsoas:'con',eretores:'exc'};
 const MUSC_FASE={sentado:['Sentado','rep'],prep:['Inclinar o tronco','mix'],sobe:['Levantar','con'],pe:['Em pé','iso'],desce:['Sentar devagar','exc']};
-const MUSC_COR={con:'#FF5A36',exc:'#8F6BFF',iso:'#FFB52E',rep:'#B05C56'},MUSC_TIPO={con:'concêntrica',exc:'excêntrica',iso:'isométrica',rep:'repouso'};
-MUSC_ORDEM.forEach(g=>{MUSC.ativ[g]=.04;MUSC.modo[g]='rep'});
-async function muscInit(){if(MUSC.st!=='off')return;MUSC.st='carregando';
-  try{const [T,r]=await Promise.all([import(THREE_URL),fetch(MUSC_URL)]);if(!r.ok)throw new Error('modelo '+r.status);muscMontar(T,await r.json());MUSC.st='pronto'}
-  catch(e){MUSC.st='erro';MUSC.err=e.message||String(e);console.error(e)}}
-function b64(s,Tipo){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Tipo(u.buffer)}
-function muscMontar(T,M){MUSC.T=T;const j=k=>new T.Vector3(...M.juntas[k]);MUSC.A0=j('tornozelo');MUSC.K0=j('joelho');MUSC.H0=j('quadril');
-  MUSC.ren=new T.WebGLRenderer({canvas:document.createElement('canvas'),alpha:true,antialias:true,premultipliedAlpha:true});MUSC.ren.setPixelRatio(1);MUSC.ren.setClearColor(0,0);
-  MUSC.cena=new T.Scene();MUSC.cam=new T.OrthographicCamera(0,2,0,-2,-1e5,1e5);
-  MUSC.cena.add(new T.HemisphereLight(0xdfe6ff,0x1a1428,1.1));const sol=new T.DirectionalLight(0xffffff,2.2);sol.position.set(-.4,.8,1);MUSC.cena.add(sol);const rec=new T.DirectionalLight(0x9fb4ff,.7);rec.position.set(.6,.2,-1);MUSC.cena.add(rec);
-  MUSC.raiz=new T.Group();MUSC.cena.add(MUSC.raiz);const dir=new T.Group(),esq=new T.Group();esq.scale.x=-1;MUSC.raiz.add(dir,esq);
-  const [mn,mx]=M.caixa;MUSC.partes=[];MUSC.mats={};MUSC.base=new T.Color('#A6544E');
-  const osso=new T.MeshStandardMaterial({color:0xefe4cc,roughness:.7,metalness:0});
-  for(const pt of M.partes){const q=b64(pt.p,Uint16Array),n=q.length/3,pos=new Float32Array(q.length);for(let i=0;i<q.length;i++){const c=i%3;pos[i]=mn[c]+q[i]/65535*(mx[c]-mn[c])}
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setIndex(new T.BufferAttribute(b64(pt.i,pt.i32?Uint32Array:Uint16Array),1));geo.computeVertexNormals();
-    const g=pt.grupo,w=new Float32Array(n*4);let fixo=null;
-    if(!g)fixo=/quadril|sacro|lombar/.test(pt.nome)?[1,0,0,0]:/femur/.test(pt.nome)?[0,1,0,0]:/patela|tibia|fibula/.test(pt.nome)?[0,0,1,0]:[0,0,0,1];
-    if(g==='abd'||g==='eretores')fixo=[1,0,0,0];
-    for(let i=0;i<n;i++)w.set(fixo||muscPesos(pos[i*3+1]),i*4);
-    const mat=g?(MUSC.mats[g]||(MUSC.mats[g]=new T.MeshStandardMaterial({color:MUSC.base.clone(),roughness:.55,metalness:0,emissive:new T.Color(0)}))):osso;
-    for(const lado of[dir,esq]){const m=new T.Mesh(geo,mat);m.frustumCulled=false;lado.add(m)}
-    MUSC.partes.push({geo,base:Float32Array.from(pos),nbase:Float32Array.from(geo.attributes.normal.array),w})}
-  MUSC.seg=[new T.Matrix4(),new T.Matrix4(),new T.Matrix4(),new T.Matrix4()];MUSC.nm=MUSC.seg.map(()=>new T.Matrix3())}
-const sst=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t)};
-function muscPesos(y){const H0=MUSC.H0,K0=MUSC.K0,A0=MUSC.A0,wT=sst(H0.y-.04,H0.y+.05,y),wF=1-sst(A0.y-.03,A0.y+.01,y),acima=sst(K0.y-.035,K0.y+.035,y),wC=acima*(1-wT),wP=(1-acima)*(1-wF),s=wT+wC+wP+wF;return[wT/s,wC/s,wP/s,wF/s]}
-/* matrizes dos segmentos (graus): a = perna inclinada para a frente, k = flexão do joelho, p = tronco para a frente; o pé fica parado */
-function muscSegmentos(a,k,p){const T=MUSC.T,[mT,mC,mP,mF]=MUSC.seg,r=d=>d*Math.PI/180,
-  em=(m,R,piv,novo)=>m.makeTranslation(novo.x,novo.y,novo.z).multiply(R).multiply(new T.Matrix4().makeTranslation(-piv.x,-piv.y,-piv.z));
-  em(mP,new T.Matrix4().makeRotationX(r(a)),MUSC.A0,MUSC.A0);const K=MUSC.K0.clone().applyMatrix4(mP);
-  em(mC,new T.Matrix4().makeRotationX(r(a-k)),MUSC.K0,K);const H=MUSC.H0.clone().applyMatrix4(mC);
-  em(mT,new T.Matrix4().makeRotationX(r(p)),MUSC.H0,H);mF.identity();return H}
-function muscDeformar(){const e=MUSC.seg.map(m=>m.elements);MUSC.seg.forEach((m,i)=>MUSC.nm[i].setFromMatrix4(m));const n=MUSC.nm.map(m=>m.elements);
-  for(const o of MUSC.partes){const P=o.geo.attributes.position.array,N=o.geo.attributes.normal.array,B=o.base,NB=o.nbase,W=o.w,nv=B.length/3;
-    for(let i=0;i<nv;i++){const x=B[i*3],y=B[i*3+1],z=B[i*3+2],nx=NB[i*3],ny=NB[i*3+1],nz=NB[i*3+2];let X=0,Y=0,Z=0,NX=0,NY=0,NZ=0;
-      for(let s=0;s<4;s++){const w=W[i*4+s];if(!w)continue;const m=e[s],q=n[s];
-        X+=w*(m[0]*x+m[4]*y+m[8]*z+m[12]);Y+=w*(m[1]*x+m[5]*y+m[9]*z+m[13]);Z+=w*(m[2]*x+m[6]*y+m[10]*z+m[14]);
-        NX+=w*(q[0]*nx+q[3]*ny+q[6]*nz);NY+=w*(q[1]*nx+q[4]*ny+q[7]*nz);NZ+=w*(q[2]*nx+q[5]*ny+q[8]*nz)}
-      P[i*3]=X;P[i*3+1]=Y;P[i*3+2]=Z;const l=Math.hypot(NX,NY,NZ)||1;N[i*3]=NX/l;N[i*3+1]=NY/l;N[i*3+2]=NZ/l}
-    o.geo.attributes.position.needsUpdate=true;o.geo.attributes.normal.needsUpdate=true}}
-/* pose a partir dos pontos, em pixels da tela; devolve onde prender o modelo */
-function muscPose(cv,dt){const P=CAM.P;if(!P)return null;const S=i=>toScr(P[i],cv),ok=(i,t=.4)=>P[i]&&P[i].v>=t,suave=1-Math.exp(-dt/.08);
-  const frente=ok(11,.5)&&ok(12,.5)&&ok(23,.5)&&ok(24,.5)&&(()=>{const s1=S(11),s2=S(12),h=mid(S(23),S(24)),s=mid(s1,s2);return Math.abs(s1.x-s2.x)>.5*Math.abs(h.y-s.y)})();
-  let a,k,p;const A=MUSC.ang;
-  if(!frente){const[sh,hp,kn,an]=kneeSide();if(!ok(hp,.5)||!ok(kn,.45)||!ok(an,.4))return null;const dedo=an===27?31:32,cal=an===27?29:30,Hs=S(hp),Ks=S(kn),As=S(an);
-    if(ok(dedo,.3)&&ok(cal,.3)){const d=S(dedo).x-S(cal).x;if(Math.abs(d)>dist(Ks,As)*.15)MUSC.fwd=d>0?1:-1}else if(Math.abs(Ks.x-Hs.x)>dist(Ks,Hs)*.5)MUSC.fwd=Ks.x>Hs.x?1:-1;
-    const incl=(de,ate)=>Math.atan2(MUSC.fwd*(ate.x-de.x),de.y-ate.y)*180/Math.PI;
-    a=incl(As,Ks);const coxa=incl(Ks,Hs);k=a-coxa;p=ok(sh,.5)?incl(Hs,S(sh)):A.p;
-    A.a=lerp(A.a,clamp(a,-30,60),suave);A.k=lerp(A.k,clamp(k,-5,150),suave);A.p=lerp(A.p,clamp(p,-30,90),suave);
-    const Hm=muscSegmentos(A.a,A.k,A.p),lm=MUSC.K0.distanceTo(MUSC.A0)+MUSC.H0.distanceTo(MUSC.K0),lp=dist(As,Ks)+dist(Ks,Hs),e=lp/lm;
-    MUSC.esc=MUSC.esc?lerp(MUSC.esc,e,suave*.5):e;return{lado:true,ancora:As,ponto:MUSC.A0,H:Hm}}
-  const pr=clamp(G.p??0,0,1),Hs=mid(S(23),S(24));A.a=lerp(A.a,8*(1-pr),suave);A.k=lerp(A.k,98*(1-pr)+2*pr,suave);A.p=lerp(A.p,8*(1-pr)+2*pr+30*Math.sin(Math.PI*clamp(pr*1.3,0,1)),suave);
-  const Hm=muscSegmentos(A.a,A.k,A.p),eL=dist(S(23),S(24))/(2*Math.abs(MUSC.H0.x));
-  /* de frente, a largura do quadril dá a escala; em pé, a altura do quadril ao tornozelo corrige a proporção desta pessoa */
-  if(pr>.8&&ok(27,.4)&&ok(28,.4)){const eP=(Math.abs(S(27).y-S(23).y)+Math.abs(S(28).y-S(24).y))/2/(MUSC.H0.y-MUSC.A0.y);MUSC.kL=MUSC.kL?lerp(MUSC.kL,eP/eL,.05):eP/eL}
-  const e=eL*(MUSC.kL||1);MUSC.esc=MUSC.esc?lerp(MUSC.esc,e,suave*.5):e;
-  return{lado:false,ancora:Hs,ponto:new MUSC.T.Vector3(0,Hm.y,Hm.z),H:Hm}}
-/* fase do movimento e ativação ilustrativa de cada músculo */
-function muscFase(dt){const p=G.p,tr=MUSC.ang.p;if(p==null||G.ys==null||G.yt==null){MUSC.fase=MUSC.ang.k>60?'sentado':'pe';return}
-  if(MUSC.pAnt!=null&&dt>0){MUSC.vp=lerp(MUSC.vp,(p-MUSC.pAnt)/dt,.3);MUSC.vt=lerp(MUSC.vt||0,(tr-MUSC.trAnt)/dt,.3)}MUSC.pAnt=p;MUSC.trAnt=tr;
+function muscFase(dt){const p=G.p,tr=MUSC.M.ang.D.T.fl;if(p==null||G.ys==null||G.yt==null){MUSC.fase=MUSC.M.ang.D.C.fl<-50?'sentado':'pe';return}
+  if(MUSC.pAnt!=null&&dt>0){MUSC.vp=lerp(MUSC.vp,(p-MUSC.pAnt)/dt,.3);MUSC.vt=lerp(MUSC.vt,(tr-MUSC.trAnt)/dt,.3)}MUSC.pAnt=p;MUSC.trAnt=tr;
   const baixo=p<.2,f=MUSC.fase;
   if(baixo&&(MUSC.vt>15||(f==='prep'&&MUSC.vt>2&&MUSC.vp>-.1)))MUSC.fase='prep';else if(MUSC.vp>.25)MUSC.fase='sobe';else if(MUSC.vp<-.25)MUSC.fase='desce';else if(p>.8)MUSC.fase='pe';else if(baixo)MUSC.fase='sentado'}
-function muscAtivar(dt){const T=MUSC.T,alvo=MUSC_ALVO[MUSC.fase],k=1-Math.exp(-dt/.14),md=MUSC_FASE[MUSC.fase][1];
-  for(const g of MUSC_ORDEM){MUSC.ativ[g]+=((alvo[g]??.04)-MUSC.ativ[g])*k;MUSC.modo[g]=md==='mix'?(MUSC_PREP[g]||'rep'):md==='rep'?'rep':((alvo[g]??0)>.1?md:'rep');
-    const m=MUSC.mats[g];if(!m)continue;const a=MUSC.ativ[g],c=new T.Color(MUSC_COR[MUSC.modo[g]]);m.color.copy(MUSC.base).lerp(c,Math.min(1,a*1.15));m.emissive.copy(c).multiplyScalar(.5*a)}}
-/* desenha os músculos sobre o vídeo (ou sobre a grade, no teste sem câmera); devolve false se ainda não dá */
-function muscDraw(x,W,H,cv,dt){if(MUSC.st==='off')muscInit();if(MUSC.st!=='pronto')return false;
-  const pose=muscPose(cv,dt);if(!pose)return false;muscFase(dt);muscAtivar(dt);muscDeformar();
-  const T=MUSC.T,ren=MUSC.ren,c=ren.domElement;if(c.width!==W||c.height!==H){ren.setSize(W,H,false);MUSC.cam.right=W;MUSC.cam.bottom=-H;MUSC.cam.updateProjectionMatrix()}
-  const r=MUSC.raiz,ry=pose.lado?MUSC.fwd*Math.PI/2:0;r.rotation.set(0,ry,0);r.scale.setScalar(MUSC.esc);r.position.set(0,0,0);r.updateMatrixWorld(true);
-  const pw=pose.ponto.clone().applyMatrix4(r.matrixWorld);r.position.set(pose.ancora.x-pw.x,-pose.ancora.y-pw.y,0);
-  ren.render(MUSC.cena,MUSC.cam);x.drawImage(c,0,0,W,H);return true}
-/* painel: quem está trabalhando agora */
-function muscLegenda(x,X,Y,w,U){const itens=MUSC_ORDEM.filter(g=>g!=='vm'&&g!=='vi'),h=U*14.5+itens.length*U*4.3;hPanel(x,X,Y,w,h,'Músculos · '+MUSC_FASE[MUSC.fase][0],U);
-  itens.forEach((g,i)=>{const yy=Y+U*7.5+i*U*4.3,a=MUSC.ativ[g],md=MUSC.modo[g],cor=MUSC_COR[md];
-    hText(x,MUSC_NOMES[g],X+U*2,yy,{s:Math.round(U*1.9),c:HUDC.tx,glow:false});hText(x,a<.12?'repouso':MUSC_TIPO[md],X+w-U*2,yy,{a:'right',s:Math.round(U*1.6),c:'#8FB8C8',glow:false});
-    x.fillStyle='rgba(143,184,200,.22)';x.fillRect(X+U*2,yy+U*.8,w-U*4,U*.8);x.fillStyle=cor;x.fillRect(X+U*2,yy+U*.8,(w-U*4)*clamp(a,0,1),U*.8)});
-  const yy=Y+U*8.5+itens.length*U*4.3;hText(x,'Ilustração, não medida.',X+U*2,yy,{s:Math.round(U*1.5),c:'#8FB8C8',glow:false});hText(x,'Anatomia: BodyParts3D, © DBCLS, CC BY 4.0',X+U*2,yy+U*2.4,{s:Math.round(U*1.35),c:'#8FB8C8',glow:false});return h}
+/* desenha os músculos sobre o vídeo (ou sobre a grade, no teste sem câmera); false se ainda não dá */
+function muscDraw(x,W,H,cv,dt){if(MUSC.st==='off')muscInit();if(MUSC.st!=='pronto')return false;const M=MUSC.M;muscFase(dt);
+  const md=MUSC_FASE[MUSC.fase][1],alvo=MUSC_ALVO[MUSC.fase],mapa={};for(const g in alvo)mapa[g]=[alvo[g],md==='mix'?(MUSC_PREP[g]||'iso'):md];M.alvo('D',mapa);M.alvo('E',mapa);
+  /* de frente não dá para ver o tronco inclinar: segue a altura do quadril, como no movimento típico */
+  return M.desenhar(x,W,H,CAM.P,p=>toScr(p,cv),dt,{ajustar:(ang,vista)=>{if(vista!=='frente'||G.p==null)return;const pr=clamp(G.p,0,1),fl=8*(1-pr)+2*pr+30*Math.sin(Math.PI*clamp(pr*1.3,0,1));ang.D.T.fl=ang.E.T.fl=fl}})}
+function muscLegenda(x,X,Y,w,U){return MUSC.M.legenda(x,X,Y,w,U,{hPanel,hText,HUDC},MUSC_FASE[MUSC.fase][0])}
 
 async function hCopy0(){}
 /* histórico de sessões (salvo neste aparelho) */

@@ -80,4 +80,4 @@ Análises biomecânicas acrescentadas: suavidade (SPARC), tempo de reação e re
 
 ## Créditos de terceiros
 
-- **Anatomia do visual Músculos (Levanta no Bairro):** BodyParts3D, © The Database Center for Life Science, licenciado sob CC Atribuição 4.0 Internacional (https://creativecommons.org/licenses/by/4.0/). O arquivo `modelos/musculos-bp3d.json` foi modificado pelo Lab.EITA/UFG: só alguns músculos e ossos do lado direito (o lado esquerdo é espelhado no jogo), malha simplificada, em metros e com o eixo y para cima. Detalhes em `modelos/LEIA-ME.md`.
+- **Anatomia do visual Músculos (Levanta no Bairro, Levanta e Anda, Marcha Estacionária, Marcha de Lado, Equilíbrio em Pé e Alcance Funcional):** BodyParts3D, © The Database Center for Life Science, licenciado sob CC Atribuição 4.0 Internacional (https://creativecommons.org/licenses/by/4.0/). O arquivo `modelos/musculos-bp3d.json` foi modificado pelo Lab.EITA/UFG: só alguns músculos e ossos do lado direito (o lado esquerdo é espelhado no jogo), malha simplificada, em metros e com o eixo y para cima. Detalhes em `modelos/LEIA-ME.md`.
